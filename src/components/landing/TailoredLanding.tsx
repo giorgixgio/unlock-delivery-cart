@@ -1,3 +1,6 @@
+import LandingOrderTrust from './LandingOrderTrust';
+import LandingPolicyFaq from './LandingPolicyFaq';
+import { landingReference, landingSavings } from '@/lib/landingPresentation';
 import LandingOrderButton from '@/components/landing/LandingOrderButton';
 import LandingStickyOrder from '@/components/landing/LandingStickyOrder';
 import { useInlineOrderVisibility } from '@/hooks/useInlineOrderVisibility';
@@ -7,13 +10,11 @@ import { useSiteBranding } from "@/hooks/useSiteBranding";
 import { Product } from "@/lib/constants";
 import { useGlobalUpsellsEnabled, resolveUpsellEnabled } from "@/hooks/useUpsellsEnabled";
 import { LandingConfig } from "@/hooks/useLandingConfig";
-import { getFakeOldPrice, getDiscountPercent } from "@/lib/demoData";
 import { getDiscountedTotal, getQtyDiscountPct } from "@/lib/landingDiscounts";
 import { STANDARD_SHIPPING_FEE } from "@/lib/orderPricing";
 import { ShoppingCart, ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import LandingQuantitySelector from "@/components/landing/LandingQuantitySelector";
-import LandingTrustRow from "@/components/landing/LandingTrustRow";
 import LandingReviews from "@/components/landing/LandingReviews";
 import LandingBulletDescription from "@/components/landing/LandingBulletDescription";
 import LandingSections from "@/components/landing/LandingSections";
@@ -50,10 +51,10 @@ const TailoredLanding = ({ product, config, landingSlug, upsellOverride = null }
 
   const [selectedQty, setSelectedQty] = useState(1);
 
-  const oldPrice = getFakeOldPrice(product.id, product.price);
-  const discount = getDiscountPercent(product.price, oldPrice);
+  const oldPrice = landingReference(product.price, product.compareAtPrice);
   const totalPrice = getDiscountedTotal(product.price, selectedQty);
   const qtyDiscountPct = getQtyDiscountPct(selectedQty);
+  const discount = landingSavings(totalPrice, oldPrice * selectedQty);
 
   // Funnel state
   const [codOpen, setCodOpen] = useState(false);
@@ -126,7 +127,7 @@ const TailoredLanding = ({ product, config, landingSlug, upsellOverride = null }
   const handleDoneClose = () => setDoneOpen(false);
 
   return (
-    <div ref={pageRef} className="min-h-screen bg-background pb-36">
+    <div ref={pageRef} className="min-h-screen bg-background pb-4">
       {/* Header */}
       <header className="sticky top-0 z-40 bg-card/95 backdrop-blur-sm border-b border-border shadow-sm">
         <div className="container max-w-lg mx-auto px-4 py-3 flex items-center">
@@ -163,22 +164,31 @@ const TailoredLanding = ({ product, config, landingSlug, upsellOverride = null }
           {!config.hero_title && (
             <>
               <h1 className="text-xl font-extrabold text-foreground leading-tight mb-1">{product.title}</h1>
-              {product.sku && (
-                <p className="text-[11px] text-muted-foreground font-mono mb-2">SKU: {product.sku}</p>
-              )}
             </>
           )}
           <div className="flex items-baseline gap-3 flex-wrap">
             <span className="text-3xl font-extrabold text-primary">{totalPrice.toFixed(0)} ₾</span>
-            <span className="text-lg text-muted-foreground line-through">{(oldPrice * selectedQty).toFixed(0)} ₾</span>
+            {oldPrice > product.price && <span className="text-lg text-muted-foreground line-through">{(oldPrice * selectedQty).toFixed(0)} ₾</span>}
             {discount > 0 && (
               <span className="bg-deal text-deal-foreground text-xs font-extrabold px-2 py-0.5 rounded">-{discount}%</span>
             )}
           </div>
         </div>
 
+        {/* Quantity selector */}
+        <LandingQuantitySelector
+          unitPrice={product.price}
+          compareAtPrice={product.compareAtPrice}
+          selectedQty={selectedQty}
+          onSelect={setSelectedQty}
+        />
+
+        <LandingOrderButton onOrder={handleCTA} repeatBlocked={repeatBlocked} onReorder={handleReorder} />
+
+        <LandingOrderTrust product={product} />
+
         {/* Trust row */}
-        <LandingTrustRow />
+
 
         {/* Benefits sections */}
         {benefitSections.length > 0 && <LandingSections sections={benefitSections} />}
@@ -188,18 +198,9 @@ const TailoredLanding = ({ product, config, landingSlug, upsellOverride = null }
           <LandingBulletDescription description={product.description} />
         )}
 
-        {/* Quantity selector */}
-        <LandingQuantitySelector
-          unitPrice={product.price}
-          selectedQty={selectedQty}
-          onSelect={setSelectedQty}
-        />
-
-        {/* Reviews */}
-        <LandingOrderButton onOrder={handleCTA} repeatBlocked={repeatBlocked} onReorder={handleReorder} />
-
         <LandingReviews />
         <LandingOrderButton onOrder={handleCTA} repeatBlocked={repeatBlocked} onReorder={handleReorder} />
+        <LandingPolicyFaq />
 
         {/* FAQ sections */}
         {faqSections.length > 0 && <LandingSections sections={faqSections} />}

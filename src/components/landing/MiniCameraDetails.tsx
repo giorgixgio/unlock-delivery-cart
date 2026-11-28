@@ -1,3 +1,4 @@
+import LandingPolicyFaq from './LandingPolicyFaq';
 import { useState, type ReactNode } from 'react';
 import { Ruler, Wifi, Moon, Home, Cat, Store, Plane, Camera, Coins, Check, X } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
@@ -31,5 +32,5 @@ export default function MiniCameraDetails({config:c,reviews,countOverride,showAi
  if(!vac && c.sections.faq && c.faq.some(f=>f.answer)) blocks.push({key:'faq',node:<>{heading('faq')}<Accordion type="single" collapsible className="cam-card px-5">{c.faq.filter(f=>f.answer).map((f,i)=><AccordionItem key={i} value={String(i)}><AccordionTrigger className="text-left text-base font-bold">{f.question}</AccordionTrigger><AccordionContent className="text-base">{f.answer}</AccordionContent></AccordionItem>)}</Accordion></>});
  if(sizeBlock && sizeBlock.dark && hasDayNight) blocks.push(sizeBlock);
  let light=0;
- return <div>{blocks.map(b=>{const cls=b.dark?'cam-band-dark':(light++%2===0?'bg-background':'cam-band-grey');return <Reveal key={b.key} className={`${cls} py-12 px-5`}><div className="max-w-lg mx-auto">{b.node}{b.key==='reviews' && <div className="mt-6">{afterReviews}</div>}</div></Reveal>;})}</div>;
+ return <div>{blocks.map(b=>{const cls=b.dark?'cam-band-dark':(light++%2===0?'bg-background':'cam-band-grey');return <Reveal key={b.key} className={`${cls} py-12 px-5`}><div className="max-w-lg mx-auto">{b.node}{b.key==='reviews' && <div className="mt-6">{afterReviews}<LandingPolicyFaq/></div>}</div></Reveal>;})}</div>;
 }

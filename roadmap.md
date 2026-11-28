@@ -1,3 +1,8 @@
+# Roadmap — Landing offer and trust refinements
+- [x] Moved offers below pricing, unified catalog compare prices, removed public SKU labels and excess bottom space.
+- [x] Added policy-based FAQ/trust and ten-minute cached real delivered-order counts; inspection remains clearly unconfirmed, delivery uses configured 1–2/2–4 days. Checkout and sticky visibility unchanged.
+- [x] 63 tests pass, including disposable PostgreSQL aggregate/privacy checks. Nine real product pages preserve selected two-unit popup state; mobile/desktop checks show no overflow or runtime errors. SKU 0019 has 2,665 delivered orders (2,600+ displayed), configured compare price 48 GEL, and 16px final-button/footer gap. No customer orders submitted.
+
 # Roadmap — Inline landing order buttons
 - [x] Add shared inline buttons after offers/reviews and at the content bottom across /p presentations; preserve checkout and quantity state.
 - [x] Hide sticky bars while inline buttons intersect, animate transitions, and fix the translucent flash label.

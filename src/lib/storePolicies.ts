@@ -5,6 +5,16 @@ export const TRENDMART_RETURNS = {
  damagedOnArrivalDays: 14, damagedOnArrivalReturnFee: 0, refundMethod: 'bank_transfer',
  requestFields: ['orderNumber', 'checkoutPhone'],
 } as const;
+export const LANDING_POLICY_REASSURANCE = {
+ deliveryLabel: 'თბილისი 1–2 დღე · რეგიონები 2–4 დღე',
+ inspectionLabel: 'შემოწმება: დასაზუსტებელია',
+ faq: [
+  { question: 'როგორ ხდება გადახდა?', answer: 'თანხას იხდით კურიერთან ნივთის მიღებისას. ონლაინ ბარათით გადახდა არ ხდება.' },
+  { question: 'რამდენ ხანში მოვა შეკვეთა?', answer: 'სავარაუდო ვადები: თბილისი 1–2 დღე, რეგიონები 2–4 დღე. ზუსტი დრო დამოკიდებულია მისამართსა და კურიერის გრაფიკზე.' },
+  { question: 'შემიძლია შევამოწმო გადახდამდე?', answer: 'ადმინისტრატორის დასაზუსტებელი: გადახდამდე გახსნისა და შემოწმების პირობები ჯერ არ არის განსაზღვრული. დეტალებისთვის მოგვწერეთ info@trendmart.ge.' },
+  { question: 'თუ არ მომერგო ან არ მუშაობს?', answer: `მიღებისას დაზიანებული ნივთის უფასო დაბრუნება შეგიძლიათ ${TRENDMART_RETURNS.damagedOnArrivalDays} დღის განმავლობაში. სხვა შემთხვევებში მოქმედებს დაბრუნების პოლიტიკა და კანონით გარანტირებული უფლებები. მოგვწერეთ info@trendmart.ge შეკვეთის ნომრითა და ტელეფონის ნომრით.` },
+ ],
+} as const;
 export const STORE_POLICY_LINKS = [
  {path:'/privacy-policy',title:'კონფიდენციალურობა'},
  {path:'/cookie-policy',title:'ქუქი-ფაილები'},

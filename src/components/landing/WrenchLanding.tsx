@@ -1,3 +1,6 @@
+import LandingOrderTrust from './LandingOrderTrust';
+import LandingPolicyFaq from './LandingPolicyFaq';
+import { landingReference, landingSavings } from '@/lib/landingPresentation';
 import LandingOrderButton from '@/components/landing/LandingOrderButton';
 import LandingStickyOrder from '@/components/landing/LandingStickyOrder';
 import { useInlineOrderVisibility } from '@/hooks/useInlineOrderVisibility';
@@ -10,7 +13,6 @@ import { Wrench, Check, Star, ChevronDown, ChevronUp, Eye, Clock, ShoppingCart, 
 import CountdownTimer from "@/components/landing/CountdownTimer";
 import StockLimitedPriceBadge from "@/components/landing/StockLimitedPriceBadge";
 import LandingQuantitySelector from "@/components/landing/LandingQuantitySelector";
-import LandingTrustRow from "@/components/landing/LandingTrustRow";
 import LandingReviews from "@/components/landing/LandingReviews";
 
 import { LandingConfig } from "@/hooks/useLandingConfig";
@@ -78,13 +80,13 @@ const WrenchLanding = ({ product, config: _config, landingSlug }: WrenchLandingP
   const navigate = useNavigate();
 
   const UNIT_PRICE = product.price;
-  const OLD_PRICE = Math.round(UNIT_PRICE * 1.65 * 100) / 100;
-  const DISCOUNT_PCT = Math.round((1 - UNIT_PRICE / OLD_PRICE) * 100);
+  const OLD_PRICE = landingReference(UNIT_PRICE, product.compareAtPrice);
 
   const [selectedQty, setSelectedQty] = useState(1);
   const [specsOpen, setSpecsOpen] = useState(false);
   const totalPrice = getDiscountedTotal(UNIT_PRICE, selectedQty);
   const qtyDiscountPct = getQtyDiscountPct(selectedQty);
+  const DISCOUNT_PCT = landingSavings(totalPrice, OLD_PRICE * selectedQty);
 
   // Funnel state
   const [codOpen, setCodOpen] = useState(false);
@@ -151,7 +153,7 @@ const WrenchLanding = ({ product, config: _config, landingSlug }: WrenchLandingP
   const handleDoneClose = () => setDoneOpen(false);
 
   return (
-    <div ref={pageRef} className="min-h-screen bg-background pb-36">
+    <div ref={pageRef} className="min-h-screen bg-background pb-4">
       {/* Header */}
       <header className="sticky top-0 z-40 bg-dark-surface border-b border-border/30 shadow-md">
         <div className="container max-w-2xl mx-auto px-4 py-3 flex items-center">
@@ -170,9 +172,9 @@ const WrenchLanding = ({ product, config: _config, landingSlug }: WrenchLandingP
         <section className="space-y-4">
           <div className="relative aspect-square overflow-hidden rounded-2xl bg-muted border-2 border-border shadow-lg">
             <img src={product.image} alt={product.title} className="w-full h-full object-cover" loading="eager" />
-            <div className="absolute top-0 left-0 bg-destructive text-white text-xs font-extrabold px-3 py-1.5 rounded-br-xl">
+            {DISCOUNT_PCT > 0 && (<div className="absolute top-0 left-0 bg-destructive text-white text-xs font-extrabold px-3 py-1.5 rounded-br-xl">
               -{DISCOUNT_PCT}% ფასდაკლება
-            </div>
+            </div>)}
           </div>
 
           <div className="space-y-2">
@@ -214,8 +216,8 @@ const WrenchLanding = ({ product, config: _config, landingSlug }: WrenchLandingP
           <div className="bg-card rounded-xl border-2 border-primary/30 p-4 space-y-1">
             <div className="flex items-baseline gap-3">
               <span className="text-3xl font-extrabold text-primary">{totalPrice.toFixed(0)} ₾</span>
-              <span className="text-lg text-muted-foreground line-through">{(OLD_PRICE * selectedQty).toFixed(0)} ₾</span>
-              <span className="bg-destructive text-white text-xs font-extrabold px-2 py-0.5 rounded-full">-{DISCOUNT_PCT}%</span>
+              {OLD_PRICE > UNIT_PRICE && <span className="text-lg text-muted-foreground line-through">{(OLD_PRICE * selectedQty).toFixed(0)} ₾</span>}
+              {DISCOUNT_PCT > 0 && <span className="bg-destructive text-white text-xs font-extrabold px-2 py-0.5 rounded-full">-{DISCOUNT_PCT}%</span>}
             </div>
             {selectedQty > 1 && (
               <p className="text-xs text-muted-foreground">{selectedQty} ცალი × {UNIT_PRICE}₾</p>
@@ -224,6 +226,18 @@ const WrenchLanding = ({ product, config: _config, landingSlug }: WrenchLandingP
 
           {product.sku === "G888-T4656-0016" && <StockLimitedPriceBadge />}
 
+        {/* QUANTITY SELECTOR */}
+        <LandingQuantitySelector
+          unitPrice={UNIT_PRICE}
+          compareAtPrice={product.compareAtPrice}
+          selectedQty={selectedQty}
+          onSelect={setSelectedQty}
+        />
+
+        <LandingOrderButton onOrder={handleCTA} repeatBlocked={repeatBlocked} onReorder={handleReorder} />
+
+        <LandingOrderTrust product={product} />
+
           {/* Social proof */}
           <div className="flex flex-col gap-1">
             <ViewerCount />
@@ -231,7 +245,7 @@ const WrenchLanding = ({ product, config: _config, landingSlug }: WrenchLandingP
           </div>
 
           {/* Trust row */}
-          <LandingTrustRow />
+
         </section>
 
         {/* PROBLEM → SOLUTION */}
@@ -268,18 +282,9 @@ const WrenchLanding = ({ product, config: _config, landingSlug }: WrenchLandingP
           </div>
         </section>
 
-        {/* QUANTITY SELECTOR */}
-        <LandingQuantitySelector
-          unitPrice={UNIT_PRICE}
-          selectedQty={selectedQty}
-          onSelect={setSelectedQty}
-        />
-
-        {/* REVIEWS */}
-        <LandingOrderButton onOrder={handleCTA} repeatBlocked={repeatBlocked} onReorder={handleReorder} />
-
         <LandingReviews reviews={REVIEWS} />
         <LandingOrderButton onOrder={handleCTA} repeatBlocked={repeatBlocked} onReorder={handleReorder} />
+        <LandingPolicyFaq />
 
         {/* TECH SPECS */}
         <section>

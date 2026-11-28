@@ -1,8 +1,11 @@
+import { Button } from '@/components/ui/button';
+import { landingReference, landingSavings } from '@/lib/landingPresentation';
 import { Flame, Diamond } from "lucide-react";
-import { getQtyDiscountPct, getDiscountedTotal, getOriginalTotal } from "@/lib/landingDiscounts";
+import { getDiscountedTotal, getOriginalTotal } from "@/lib/landingDiscounts";
 
 interface LandingQuantitySelectorProps {
   unitPrice: number;
+  compareAtPrice?: number | null;
   selectedQty: number;
   onSelect: (qty: number) => void;
   /** Dark mode variant for spy-detector style pages */
@@ -19,6 +22,7 @@ const OPTIONS = [
 
 const LandingQuantitySelector = ({
   unitPrice,
+  compareAtPrice,
   selectedQty,
   onSelect,
   dark = false,
@@ -33,17 +37,22 @@ const LandingQuantitySelector = ({
       <div className="space-y-2">
         {OPTIONS.map((opt) => {
           const isSelected = selectedQty === opt.qty;
-          const discountPct = getQtyDiscountPct(opt.qty, sku);
+          const reference = landingReference(unitPrice, compareAtPrice);
           const discountedTotal = getDiscountedTotal(unitPrice, opt.qty, sku);
-          const originalTotal = getOriginalTotal(unitPrice, opt.qty);
-          const hasDiscount = discountPct > 0;
+          const originalTotal = getOriginalTotal(reference, opt.qty);
+          const discountPct = landingSavings(discountedTotal, originalTotal);
+          const hasDiscount = reference > unitPrice && discountPct > 0;
           const perUnit = opt.qty > 1 ? `${Math.round(discountedTotal / opt.qty)}₾ / ${isFivePieceSet ? "ნაკრები" : "ცალი"}` : undefined;
 
           return (
-            <button
+            <Button
+              type="button"
+              variant="outline"
+              role="radio"
+              aria-checked={isSelected}
               key={opt.qty}
               onClick={() => onSelect(opt.qty)}
-              className={`relative w-full flex items-center justify-between p-4 rounded-xl border-2 transition-all ${
+              className={`relative h-auto whitespace-normal w-full flex items-center justify-between p-4 rounded-xl border-2 transition-all ${
                 isSelected
                   ? dark
                     ? "border-red-500 bg-red-500/10 shadow-lg shadow-red-500/20 ring-1 ring-red-500/30"
@@ -115,7 +124,7 @@ const LandingQuantitySelector = ({
                     dark ? "text-red-400" : "text-primary"
                   }`}
                 >
-                  {discountedTotal.toFixed(0)}₾
+                    {Number(discountedTotal.toFixed(2))}₾
                 </span>
                 {hasDiscount && (
                   <span className="text-[10px] font-bold text-white bg-red-500 rounded px-1 py-0.5">
@@ -137,7 +146,7 @@ const LandingQuantitySelector = ({
                   {opt.tag}
                 </span>
               )}
-            </button>
+            </Button>
           );
         })}
       </div>

@@ -4486,6 +4486,10 @@ export type Database = {
         }
         Returns: number
       }
+      product_delivered_order_count: {
+        Args: { p_product_id: string; p_sku: string }
+        Returns: number
+      }
       product_landing_stats: {
         Args: { p_product_id?: string; p_sku: string }
         Returns: Json

@@ -1,3 +1,6 @@
+import LandingOrderTrust from '@/components/landing/LandingOrderTrust';
+import LandingPolicyFaq from '@/components/landing/LandingPolicyFaq';
+import { landingReference, landingSavings } from '@/lib/landingPresentation';
 import LandingOrderButton from '@/components/landing/LandingOrderButton';
 import LandingStickyOrder from '@/components/landing/LandingStickyOrder';
 import { useInlineOrderVisibility } from '@/hooks/useInlineOrderVisibility';
@@ -14,14 +17,13 @@ import { useGlobalUpsellsEnabled, resolveUpsellEnabled, isLandingOfferAllowed } 
 import { Product } from "@/lib/constants";
 import { Button } from "@/components/ui/button";
 import { ShoppingCart, ArrowLeft, Gift, Truck } from "lucide-react";
-import { getDemoBadges, getFakeOldPrice, getDiscountPercent } from "@/lib/demoData";
-import { getDiscountedTotal, getQtyDiscountPct, getOriginalTotal } from "@/lib/landingDiscounts";
+import { getDemoBadges } from "@/lib/demoData";
+import { getDiscountedTotal, getQtyDiscountPct } from "@/lib/landingDiscounts";
 import { STANDARD_SHIPPING_FEE } from "@/lib/orderPricing";
 import ProductImageSlider from "@/components/landing/ProductImageSlider";
 import LandingDealStrip from "@/components/landing/LandingDealStrip";
 import ProductBenefitBadges from "@/components/landing/ProductBenefitBadges";
 import StickyAnnouncementBar from "@/components/landing/StickyAnnouncementBar";
-import LandingTrustRow from "@/components/landing/LandingTrustRow";
 import LandingReviews from "@/components/landing/LandingReviews";
 import LandingBulletDescription from "@/components/landing/LandingBulletDescription";
 import LandingQuantitySelector from "@/components/landing/LandingQuantitySelector";
@@ -256,8 +258,7 @@ const GenericLanding = ({
 
 
 
-  const oldPrice = getFakeOldPrice(product.id, product.price);
-  const discount = getDiscountPercent(product.price, oldPrice);
+  const oldPrice = landingReference(product.price, product.compareAtPrice);
   const badges = getDemoBadges(product.id);
 
   const [selectedQty, setSelectedQty] = useState(1);
@@ -286,6 +287,8 @@ const GenericLanding = ({
     ? product.price
     : getDiscountedTotal(product.price, selectedQty, product.sku);
 
+
+  const discount = landingSavings(totalPrice, oldPrice * effectiveQty);
 
   // Funnel state
   const [codOpen, setCodOpen] = useState(false);
@@ -384,7 +387,7 @@ const GenericLanding = ({
   const handleDoneClose = () => setDoneOpen(false);
 
   return (
-    <div ref={pageRef} className={`min-h-screen bg-background ${woodPresentation ? "" : "pb-36"}`}>
+    <div ref={pageRef} className="min-h-screen bg-background pb-4">
       {woodPresentation && drEntry ? <WoodDiscLanding product={product} config={woodDiscConfig} selectedQty={selectedQty} onSelect={setSelectedQty} onBuy={handleCTA} repeatBlocked={repeatBlocked} onReorder={handleReorder} preview={satoriPreviewMode(window.location.search)} modalOpen={codOpen || bumpOpen || addressOpen || doneOpen || singleUpsellOpen || upsellOpen} entry={drEntry} scratchEligible={scratchEligible} giftActive={scratchActive} onActivateGift={handleScratchActivate} scratchTester={scratchTester} scratchPhone={scratchPhone}/> : satoriPresentation ? <SatoriKnifeLanding product={product} config={satoriConfig} selectedQty={selectedQty} onSelect={setSelectedQty} onBuy={handleCTA} repeatBlocked={repeatBlocked} onReorder={handleReorder} preview={satoriPreviewMode(window.location.search)} modalOpen={codOpen || bumpOpen || addressOpen || doneOpen || singleUpsellOpen || upsellOpen} entry={drEntry} /> : keratinPresentation ? <KeratinMaskLanding product={product} config={keratinConfig} selectedQty={selectedQty} onSelect={setSelectedQty} onBuy={handleCTA} repeatBlocked={repeatBlocked} onReorder={handleReorder} preview={keratinPreviewMode(window.location.search)} entry={keraveEntry} /> : cameraPresentation ? <MiniCameraLanding product={product} config={cameraConfig} selectedQty={selectedQty} onSelect={setSelectedQty} onBuy={handleCTA} repeatBlocked={repeatBlocked} onReorder={handleReorder} skin={usesVacuumPresentation(product.sku) ? 'vacuum' : undefined} gift={giftOffer && giftProduct ? <FreeGiftCard offer={giftOffer} giftProduct={giftProduct} /> : undefined} /> : <>
       {genericScratch && scratchActive && <div role="status" className="scratch-cta px-4 py-2 text-center text-sm font-bold">🎁 საჩუქარი გააქტიურებულია — +1 ცალი უფასოდ შენს შეკვეთაზე</div>}
       {genericPopup && <ScratchGiftPopup image={product.images?.[0] || product.image} initialPhone={scratchPhone} onActivate={async (p) => { await handleScratchActivate(p); setGenericPopup(false); }} onClose={() => setGenericPopup(false)} />}
@@ -412,7 +415,6 @@ const GenericLanding = ({
               timerMinutes={offerTimerMinutes}
               onOrder={handleCTA}
             />
-            <div className="mt-3"><LandingOrderButton onOrder={handleCTA} repeatBlocked={repeatBlocked} onReorder={handleReorder} label={onePlusOneEnabled ? "შეუკვეთე 2 ცალი ერთი ფასად" : "შეუკვეთე ახლა"} /></div>
           </div>
         )}
 
@@ -429,16 +431,13 @@ const GenericLanding = ({
 
         <div ref={priceAnchor}>
           <h1 className="text-xl font-extrabold text-foreground leading-tight">{product.title}</h1>
-          {product.sku && (
-            <p className="text-[11px] text-muted-foreground font-mono mt-1">SKU: {product.sku}</p>
-          )}
           <div className="flex items-baseline gap-2.5 mt-2 flex-wrap">
             <span className="text-3xl font-extrabold text-primary">{totalPrice.toFixed(0)} ₾</span>
-            {(qtyDiscountPct > 0 || discount > 0) && (
+            {(oldPrice > product.price) && (
               <span className="text-base text-muted-foreground line-through">{(oldPrice * effectiveQty).toFixed(0)} ₾</span>
             )}
-            {qtyDiscountPct > 0 && (
-              <span className="bg-deal text-deal-foreground text-xs font-extrabold px-2 py-0.5 rounded">-{qtyDiscountPct}%</span>
+            {discount > 0 && (
+              <span className="bg-deal text-deal-foreground text-xs font-extrabold px-2 py-0.5 rounded">-{discount}%</span>
             )}
             {onePlusOneEnabled && (
               <span className="text-xs font-bold text-destructive">2 ცალი ერთი ფასად</span>
@@ -449,6 +448,22 @@ const GenericLanding = ({
           )}
 
         </div>
+
+        {/* Quantity selector (hidden while the 1+1 offer fixes qty at 2) */}
+        {!onePlusOneEnabled && (
+           <LandingQuantitySelector
+             unitPrice={product.price}
+             compareAtPrice={product.compareAtPrice}
+             selectedQty={selectedQty}
+             onSelect={setSelectedQty}
+             sku={product.sku}
+           />
+        )}
+
+
+        {<LandingOrderButton onOrder={handleCTA} repeatBlocked={repeatBlocked} onReorder={handleReorder} label={onePlusOneEnabled ? "შეუკვეთე 2 ცალი ერთი ფასად" : "შეუკვეთე ახლა"} />}
+
+        <LandingOrderTrust product={product} />
 
         {hasStockLimitedPrice && <StockLimitedPriceBadge />}
 
@@ -473,7 +488,7 @@ const GenericLanding = ({
         <ProductPromoImage sku={product.sku} />
 
         {/* Trust row */}
-        <LandingTrustRow />
+
 
         {/* Animated "see it in action" demo (per-SKU) */}
         <ProductDemoGif sku={product.sku} />
@@ -486,23 +501,11 @@ const GenericLanding = ({
           />
         )}
 
-        {/* Quantity selector (hidden while the 1+1 offer fixes qty at 2) */}
-        {!onePlusOneEnabled && (
-           <LandingQuantitySelector
-             unitPrice={product.price}
-             selectedQty={selectedQty}
-             onSelect={setSelectedQty}
-             sku={product.sku}
-           />
-        )}
-
-
-        {!onePlusOneEnabled && <LandingOrderButton onOrder={handleCTA} repeatBlocked={repeatBlocked} onReorder={handleReorder} label={onePlusOneEnabled ? "შეუკვეთე 2 ცალი ერთი ფასად" : "შეუკვეთე ახლა"} />}
-
         {/* Reviews */}
         <LandingReviews />
         <LandingOrderButton onOrder={handleCTA} repeatBlocked={repeatBlocked} onReorder={handleReorder} label={onePlusOneEnabled ? "შეუკვეთე 2 ცალი ერთი ფასად" : "შეუკვეთე ახლა"} />
-        <div className="pt-8"><LandingOrderButton onOrder={handleCTA} repeatBlocked={repeatBlocked} onReorder={handleReorder} label={onePlusOneEnabled ? "შეუკვეთე 2 ცალი ერთი ფასად" : "შეუკვეთე ახლა"} /></div>
+        <LandingPolicyFaq />
+        <div className="pt-2"><LandingOrderButton onOrder={handleCTA} repeatBlocked={repeatBlocked} onReorder={handleReorder} label={onePlusOneEnabled ? "შეუკვეთე 2 ცალი ერთი ფასად" : "შეუკვეთე ახლა"} /></div>
       </div>
 
       {/* Sticky CTA */}

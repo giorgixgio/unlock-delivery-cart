@@ -1,3 +1,5 @@
+import LandingOrderTrust from './LandingOrderTrust';
+import LandingPolicyFaq from './LandingPolicyFaq';
 import { Button } from '@/components/ui/button';
 import LandingOrderButton from '@/components/landing/LandingOrderButton';
 import LandingStickyOrder from '@/components/landing/LandingStickyOrder';
@@ -149,7 +151,7 @@ export default function KeratinMaskLanding({ product, config, selectedQty, onSel
         </button>;
       })}
     </div>
-    <div className="mt-4">{cta()}</div>
+    <div className="mt-4">{cta()}</div><LandingOrderTrust product={product}/>
     <p className="text-center text-[13px] k-mutetx mt-2">{c.cta_note}</p>
     <ul className="k-assure mt-4">
       <li><Banknote className="w-5 h-5" /><span>გადახდა მიღებისას</span></li>
@@ -173,7 +175,7 @@ export default function KeratinMaskLanding({ product, config, selectedQty, onSel
   const trustIcons = [Banknote, Truck, ShieldCheck, Droplet];
   const ritual = c.ritual.filter(Boolean);
 
-  return <div ref={pageRef} className="keratin-page min-h-screen pb-36">
+  return <div ref={pageRef} className="keratin-page min-h-screen pb-4">
     <StickyAnnouncementBar variant="keratin" />
     <header className="k-header"><div className="max-w-lg mx-auto px-4 h-12 flex items-center justify-between"><a href="/" aria-label={siteName}><img src={logoUrl || logo} alt={siteName} width={112} height={28} className="h-7 w-auto" /></a><span className="flex gap-1.5 text-[13px] font-semibold items-center"><ShieldCheck className="w-4 h-4 k-rose" />გადახდა მიღებისას</span></div></header>
 
@@ -203,7 +205,7 @@ export default function KeratinMaskLanding({ product, config, selectedQty, onSel
         {pct > 0 && <span className="k-chip-cocoa mb-1">−{pct}%</span>}
         <span className="text-[13px] k-mutetx mb-1 ml-auto">{selectedQty} ცალი</span>
       </div>
-      <div ref={heroCta} className="mt-3">{cta()}</div>
+      <div ref={heroCta} className="mt-3">{offer(mainOffer)}</div>
       <p className="flex items-center justify-center gap-3 text-[13px] k-mutetx mt-2 flex-wrap"><span className="flex items-center gap-1"><Banknote className="w-4 h-4 k-rose" />გადახდა მიღებისას</span><span className="flex items-center gap-1"><Truck className="w-4 h-4 k-rose" />მიტანა — 6₾</span></p>
     </section>
 
@@ -215,7 +217,7 @@ export default function KeratinMaskLanding({ product, config, selectedQty, onSel
     </div>}
 
     {/* OFFER — conversion centrepiece */}
-    <section className="max-w-lg mx-auto px-4 mt-5">{offer(mainOffer)}</section>
+
 
     {/* Trust strip */}
     {s.trust && c.trust.filter(Boolean).length > 0 && <div className="max-w-lg mx-auto px-4 mt-5"><ul className="k-truststrip">{c.trust.filter(Boolean).map((t, i) => { const Icon = trustIcons[i] ?? ShieldCheck; return <li key={i}><Icon className="w-5 h-5 k-rose shrink-0" /><span className="k-wrap">{t}</span></li>; })}</ul></div>}
@@ -317,6 +319,7 @@ export default function KeratinMaskLanding({ product, config, selectedQty, onSel
       {rating.count > 0 && <div className="flex justify-center items-center gap-2 mt-2"><Stars className="w-5 h-5" /><strong className="text-[18px]">{rating.average.toFixed(1)}</strong><span className="k-mutetx text-[14px]">· {rating.count}</span></div>}
       <div className="mt-4"><CameraReviewList reviews={reviews} /></div>
       <div className="mt-5">{cta()}</div>
+      <LandingPolicyFaq/>
     </Reveal>}
 
     {/* Details — compact accordions */}
@@ -336,7 +339,7 @@ export default function KeratinMaskLanding({ product, config, selectedQty, onSel
     </section>}
     
 
-    <div className="max-w-lg mx-auto px-4 pt-8">{cta()}</div>
+    {!s.final_cta && <div className="max-w-lg mx-auto px-4 pt-4"><LandingPolicyFaq/>{cta()}</div>}
     {toast && <div role="status" className={`k-toast fixed left-4 right-4 z-40 max-w-sm mx-auto rounded-full px-4 py-2.5 text-[14px] text-center ${stickyOn ? 'bottom-[96px]' : 'bottom-5'}`}>ახლახან შეუკვეთეს: {toast}</div>}
 
     <LandingStickyOrder hidden={!stickyOn} className="k-sticky on">

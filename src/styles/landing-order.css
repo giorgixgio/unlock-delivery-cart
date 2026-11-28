@@ -13,6 +13,8 @@
 }
 .landing-order-button.landing-order-button:hover { background: hsl(var(--landing-order-hover)); }
 .landing-flash-price { background: hsl(var(--landing-order)); color: hsl(var(--landing-order-foreground)); }
+.landing-policy-panel.landing-policy-panel { background: hsl(var(--landing-policy-surface)); color: hsl(var(--landing-policy-foreground)); }
+.landing-policy-panel a, .landing-policy-panel p, .landing-policy-panel span, .landing-policy-panel h2, .landing-policy-panel button { color: inherit; }
 .landing-sticky-order {
   transition: transform 250ms ease, opacity 250ms ease;
   padding-bottom: max(12px, env(safe-area-inset-bottom));

@@ -1,3 +1,6 @@
+import LandingOrderTrust from './LandingOrderTrust';
+import LandingPolicyFaq from './LandingPolicyFaq';
+import { landingReference, landingSavings } from '@/lib/landingPresentation';
 import LandingOrderButton from '@/components/landing/LandingOrderButton';
 import LandingStickyOrder from '@/components/landing/LandingStickyOrder';
 import { useInlineOrderVisibility } from '@/hooks/useInlineOrderVisibility';
@@ -13,7 +16,6 @@ import {
 } from "lucide-react";
 import CountdownTimer from "@/components/landing/CountdownTimer";
 import LandingQuantitySelector from "@/components/landing/LandingQuantitySelector";
-import LandingTrustRow from "@/components/landing/LandingTrustRow";
 import LandingReviews from "@/components/landing/LandingReviews";
 import CODFormModal from "@/components/landing/CODFormModal";
 import LandingUpsellSheet from "@/components/landing/LandingUpsellSheet";
@@ -82,8 +84,7 @@ const SpyDetectorLanding = ({ product, config: _config, landingSlug, landingVari
   const navigate = useNavigate();
 
   const UNIT_PRICE = product.price;
-  const OLD_PRICE = 59.99;
-  const DISCOUNT_PCT = Math.round((1 - UNIT_PRICE / OLD_PRICE) * 100);
+  const OLD_PRICE = landingReference(UNIT_PRICE, product.compareAtPrice);
   const [selectedQty, setSelectedQty] = useState(1);
   const [specsOpen, setSpecsOpen] = useState(false);
 
@@ -99,6 +100,7 @@ const SpyDetectorLanding = ({ product, config: _config, landingSlug, landingVari
 
   const totalPrice = getDiscountedTotal(UNIT_PRICE, selectedQty);
   const qtyDiscountPct = getQtyDiscountPct(selectedQty);
+  const DISCOUNT_PCT = landingSavings(totalPrice, OLD_PRICE * selectedQty);
   const [repeatBlocked, setRepeatBlocked] = useState<LastOrderRecord | null>(null);
 
   useEffect(() => {
@@ -157,7 +159,7 @@ const SpyDetectorLanding = ({ product, config: _config, landingSlug, landingVari
   const images = (product.images && product.images.length > 0) ? product.images : [product.image];
 
   return (
-    <div ref={pageRef} className="min-h-screen bg-[#0a0a0a] text-white pb-36">
+    <div ref={pageRef} className="min-h-screen bg-[#0a0a0a] text-white pb-4">
       {/* Urgency banner */}
       <div className="bg-red-600 text-white text-center py-2 px-4">
         <p className="text-xs sm:text-sm font-bold animate-pulse">
@@ -177,9 +179,9 @@ const SpyDetectorLanding = ({ product, config: _config, landingSlug, landingVari
         <section className="space-y-4">
           <div className="relative aspect-square overflow-hidden rounded-2xl bg-[#1a1a1a] border border-white/10 shadow-2xl">
             <img src={product.image} alt={product.title} className="w-full h-full object-cover" loading="eager" />
-            <div className="absolute top-0 left-0 bg-red-600 text-white text-xs font-extrabold px-4 py-2 rounded-br-2xl">
+            {DISCOUNT_PCT > 0 && (<div className="absolute top-0 left-0 bg-red-600 text-white text-xs font-extrabold px-4 py-2 rounded-br-2xl">
               -{DISCOUNT_PCT}% ფასდაკლება
-            </div>
+            </div>)}
           </div>
 
           <div className="space-y-3">
@@ -204,15 +206,26 @@ const SpyDetectorLanding = ({ product, config: _config, landingSlug, landingVari
           <div className="bg-[#1a1a1a] rounded-2xl border border-red-500/30 p-5 space-y-2">
             <div className="flex items-baseline gap-3 flex-wrap">
               <span className="text-4xl font-extrabold text-red-500">{totalPrice.toFixed(0)} ₾</span>
-              <span className="text-xl text-white/40 line-through">{(OLD_PRICE * selectedQty).toFixed(0)} ₾</span>
-              <span className="bg-red-600 text-white text-xs font-extrabold px-3 py-1 rounded-full">
-                -{DISCOUNT_PCT}%
-              </span>
+              {OLD_PRICE > UNIT_PRICE && <span className="text-xl text-white/40 line-through">{(OLD_PRICE * selectedQty).toFixed(0)} ₾</span>}
+              {DISCOUNT_PCT > 0 && <span className="bg-red-600 text-white text-xs font-extrabold px-3 py-1 rounded-full">-{DISCOUNT_PCT}%</span>}
             </div>
             {selectedQty > 1 && (
               <p className="text-xs text-white/50">{selectedQty} ცალი × {UNIT_PRICE}₾</p>
             )}
           </div>
+
+        {/* QUANTITY SELECTOR */}
+        <LandingQuantitySelector
+          unitPrice={UNIT_PRICE}
+          compareAtPrice={product.compareAtPrice}
+          selectedQty={selectedQty}
+          onSelect={setSelectedQty}
+          dark
+        />
+
+        <LandingOrderButton onOrder={handleCTA} repeatBlocked={repeatBlocked} onReorder={handleReorder} />
+
+        <LandingOrderTrust product={product} />
 
           {/* Social proof */}
           <div className="flex flex-col gap-1">
@@ -221,7 +234,7 @@ const SpyDetectorLanding = ({ product, config: _config, landingSlug, landingVari
           </div>
 
           {/* Trust row */}
-          <LandingTrustRow dark />
+
         </section>
 
         {/* PROBLEM → SOLUTION */}
@@ -299,19 +312,9 @@ const SpyDetectorLanding = ({ product, config: _config, landingSlug, landingVari
           </div>
         </section>
 
-        {/* QUANTITY SELECTOR */}
-        <LandingQuantitySelector
-          unitPrice={UNIT_PRICE}
-          selectedQty={selectedQty}
-          onSelect={setSelectedQty}
-          dark
-        />
-
-        {/* REVIEWS */}
-        <LandingOrderButton onOrder={handleCTA} repeatBlocked={repeatBlocked} onReorder={handleReorder} />
-
         <LandingReviews reviews={REVIEWS} dark />
         <LandingOrderButton onOrder={handleCTA} repeatBlocked={repeatBlocked} onReorder={handleReorder} />
+        <LandingPolicyFaq />
 
         {/* TECH SPECS */}
         <section>
