@@ -1,4 +1,7 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import LandingOrderButton from '@/components/landing/LandingOrderButton';
+import LandingStickyOrder from '@/components/landing/LandingStickyOrder';
+import { useInlineOrderVisibility } from '@/hooks/useInlineOrderVisibility';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ShieldCheck, PhoneCall, Truck, Star, Check, Gift, Sparkles, Hand, Layers, Flame } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import type { Product } from '@/lib/constants';
@@ -76,7 +79,7 @@ function OfferCard({ tiers, compareUnit, selectedQty, onSelect, onBuy, repeatBlo
           <span className="text-right shrink-0"><strong className="block text-[22px] font-black leading-none">{money(t.total)}₾</strong>{compareUnit && <s className="block text-[13px] sat-body mt-0.5">{money(compareUnit * t.qty)}₾</s>}{t.saveCompare > 0 && <span className="block text-[12px] font-bold sat-accent">დაზოგავ {money(t.saveCompare)}₾</span>}</span>
         </button>; })}
       </div>
-      <div className="mt-4">{repeatBlocked ? <RepeatOrderBlock orderNumber={repeatBlocked.orderNumber} onReorder={onReorder}/> : <ShineButton onClick={onBuy}>{CTA}</ShineButton>}</div>
+      <div className="mt-4">{repeatBlocked ? <RepeatOrderBlock orderNumber={repeatBlocked.orderNumber} onReorder={onReorder}/> : <LandingOrderButton onOrder={onBuy} label="შეუკვეთე" repeatBlocked={repeatBlocked} onReorder={onReorder}/>}</div>
       <ul className="mt-3 grid gap-1.5 text-[14px] font-semibold sat-body">
         <li className="flex gap-2 items-center"><Truck className="w-4 h-4 shrink-0 sat-accent"/>მიტანა — 6₾ · თბილისი 1–2 დღე, რეგიონები 2–4 დღე</li>
         <li className="flex gap-2 items-center"><ShieldCheck className="w-4 h-4 shrink-0 sat-accent"/>გადახდა მიღებისას</li>
@@ -87,6 +90,7 @@ function OfferCard({ tiers, compareUnit, selectedQty, onSelect, onBuy, repeatBlo
 }
 
 export default function SatoriKnifeLanding({ product, config, selectedQty, onSelect, onBuy, repeatBlocked, onReorder, preview, modalOpen = false, entry = DR_LANDINGS[1] }: { product: Product; config?: Partial<SatoriConfig>; selectedQty: number; onSelect: (n: number) => void; onBuy: () => void; repeatBlocked: LastOrderRecord | null; onReorder: () => void; preview: boolean; modalOpen?: boolean; entry?: DrLanding }) {
+  const { pageRef, inlineVisible } = useInlineOrderVisibility();
   const c = resolveSatoriConfig(config);
   const { logoUrl, siteName } = useSiteBranding();
   const sku = String(product.sku ?? entry.fallbackSku);
@@ -103,18 +107,10 @@ export default function SatoriKnifeLanding({ product, config, selectedQty, onSel
   const tiers = satoriTiers(product.price, compareUnit, product.sku);
   const sel = tiers.find(t => t.qty === selectedQty) ?? tiers[0];
   const pct = discountPct(product.price, compareUnit);
-  const [chosen, setChosen] = useState(false);
-  const choose = (n: number) => { setChosen(true); onSelect(n); };
+  const choose = onSelect;
   const heroCta = useRef<HTMLDivElement>(null); const offerA = useRef<HTMLDivElement>(null); const offerB = useRef<HTMLDivElement>(null);
-  const [heroOut, setHeroOut] = useState(false); const [offerVis, setOfferVis] = useState<Record<string, boolean>>({});
   const [toast, setToast] = useState('');
 
-  useEffect(() => {
-    const a = new IntersectionObserver(e => setHeroOut(!e[0].isIntersecting && e[0].boundingClientRect.top < 0));
-    const b = new IntersectionObserver(es => setOfferVis(v => { const n = { ...v }; es.forEach(e => { n[(e.target as HTMLElement).dataset.k!] = e.isIntersecting; }); return n; }));
-    if (heroCta.current) a.observe(heroCta.current); [offerA.current, offerB.current].forEach(el => el && b.observe(el));
-    return () => { a.disconnect(); b.disconnect(); };
-  }, []);
   useEffect(() => {
     if (!c.sections.recent || !stats?.recent_cities?.length) return;
     let i = 0; let hide: ReturnType<typeof setTimeout>;
@@ -122,23 +118,15 @@ export default function SatoriKnifeLanding({ product, config, selectedQty, onSel
     return () => { clearInterval(t); clearTimeout(hide); };
   }, [stats?.recent_cities, c.sections.recent, entry.toastKey]);
 
-  /** Far-away CTAs: scroll to the nearest offer card until a quantity is picked, then open the order form. */
-  const nearBuy = useCallback((el: HTMLElement | null) => () => {
-    if (chosen) return onBuy();
-    const cards = [offerA.current, offerB.current].filter(Boolean) as HTMLElement[];
-    const y = el?.getBoundingClientRect().top ?? 0;
-    const target = cards.sort((p, q) => Math.abs(p.getBoundingClientRect().top - y) - Math.abs(q.getBoundingClientRect().top - y))[0];
-    target ? target.scrollIntoView({ behavior: 'smooth', block: 'start' }) : onBuy();
-  }, [chosen, onBuy]);
   const giftRef = useRef<HTMLDivElement>(null);
 
-  const stickyOn = heroOut && !offerVis.a && !offerVis.b && !modalOpen;
+  const stickyOn = !inlineVisible && !modalOpen;
   const faq = satoriVisibleFaq(c); const specs = satoriVisibleSpecs(c); const media = satoriDemoMedia(c);
   const hero = shown[0];
   const spots = (crop: 'blade' | 'handle') => c.hotspots.map((h, i) => ({ ...h, n: i + 1 })).filter(h => (h.crop ?? 'blade') === crop);
   const proof = rating.count >= 5 ? <a href="#satori-reviews" className="flex items-center gap-1.5 text-base"><span className="flex cam-amber">{Array.from({ length: 5 }, (_, i) => <Star key={i} className="w-5 h-5 fill-current"/>)}</span><strong className="font-extrabold sat-on-dark">{rating.average.toFixed(1)}</strong><span className="sat-muted-dark">· {rating.count} შეფასება</span></a> : sold > 0 ? <p className="text-base font-bold sat-on-dark"><Flame className="inline w-4 h-4 sat-accent -mt-0.5"/> <CountUp value={sold}/>+ გაყიდული</p> : today >= 10 ? <p className="text-base font-bold sat-on-dark"><Flame className="inline w-4 h-4 sat-accent -mt-0.5"/> დღეს შეუკვეთა {today}-მა</p> : null;
 
-  return <div className={`satori-page min-h-screen ${stickyOn ? 'pb-28' : 'pb-6'}`}>
+  return <div ref={pageRef} className="satori-page min-h-screen pb-36">
     <div className="sat-marquee sat-chip-accent overflow-hidden" aria-label={`−${pct}% ფასდაკლება მარაგის ამოწურვამდე`}><div className="sat-marquee-track">{[0,1].map(k => <span key={k} aria-hidden className="flex shrink-0 items-center gap-8 pr-8 text-[16px] font-black whitespace-nowrap py-2">{[0,1,2].map(n => <span key={n} className="flex items-center gap-8">−{pct}% ფასდაკლება მარაგის ამოწურვამდე<span>◆</span></span>)}</span>)}</div></div>
     <header className="sat-band-ink border-b sat-line"><div className="max-w-lg mx-auto px-4 py-2.5 flex items-center justify-between"><a href="/" aria-label={siteName}><img src={logoUrl || logo} alt={siteName} className="h-7 w-auto sat-logo"/></a><span className="flex gap-1.5 text-[13px] font-semibold items-center sat-on-dark"><ShieldCheck className="w-4 h-4 sat-accent"/>გადახდა მიღებისას</span></div></header>
     <main>
@@ -175,10 +163,10 @@ export default function SatoriKnifeLanding({ product, config, selectedQty, onSel
       {/* Reviews: public = approved real; demo rows only with ?preview=1 */}
       {c.sections.reviews && reviews.length > 0 && <Sec><div id="satori-reviews"/><H2>{c.reviews_heading}</H2>{rating.count >= 5 && <p className="flex items-center gap-2 sat-on-dark mb-3"><span className="flex cam-amber">{Array.from({ length: 5 }, (_, i) => <Star key={i} className="w-4 h-4 fill-current"/>)}</span><strong>{rating.average.toFixed(1)}</strong><span className="sat-muted-dark">· {rating.count} შეფასება</span></p>}
         {rating.count >= 5 && <div className="grid gap-1.5 mb-4">{SATORI_RATING.map(b => <div key={b.s} className="flex items-center gap-2 text-sm sat-on-dark"><span className="w-7 shrink-0">{b.s}★</span><div className="flex-1 h-2 rounded-full sat-card-ink overflow-hidden"><div className="h-full sat-chip-accent" style={{ width: `${(b.n / rating.count) * 100}%` }}/></div><span className="w-10 text-right sat-muted-dark tabular-nums">{b.n}</span></div>)}</div>}
-        <div className="grid gap-2.5">{reviews.slice(0, 5).map(r => <article key={r.id} className="sat-paper rounded-2xl p-3.5 space-y-1.5"><div className="flex items-center justify-between gap-3"><strong className="flex items-center gap-2">{r.customer_display_name}{false && <span className="sat-chip-accent text-[10px] font-extrabold rounded px-1.5 py-0.5">DEMO</span>}</strong><span className="text-sm sat-body">{r.city}</span></div><div className="flex gap-0.5 cam-amber">{Array.from({ length: r.rating }, (_, i) => <Star key={i} className="w-4 h-4 fill-current"/>)}</div><p className="text-[16px] leading-normal sat-body">{r.text}</p>{r.verified && <p className="text-sm font-semibold flex gap-1 items-center"><Check className="w-4 h-4 sat-accent"/>დადასტურებული შეკვეთა</p>}{r.photo_urls.filter(Boolean).map((u, i) => <img key={i} src={u} alt="შეფასების ფოტო" loading="lazy" className="w-full aspect-[4/3] object-cover rounded-xl"/>)}</article>)}</div></Sec>}
+        <div className="grid gap-2.5">{reviews.slice(0, 5).map(r => <article key={r.id} className="sat-paper rounded-2xl p-3.5 space-y-1.5"><div className="flex items-center justify-between gap-3"><strong className="flex items-center gap-2">{r.customer_display_name}{false && <span className="sat-chip-accent text-[10px] font-extrabold rounded px-1.5 py-0.5">DEMO</span>}</strong><span className="text-sm sat-body">{r.city}</span></div><div className="flex gap-0.5 cam-amber">{Array.from({ length: r.rating }, (_, i) => <Star key={i} className="w-4 h-4 fill-current"/>)}</div><p className="text-[16px] leading-normal sat-body">{r.text}</p>{r.verified && <p className="text-sm font-semibold flex gap-1 items-center"><Check className="w-4 h-4 sat-accent"/>დადასტურებული შეკვეთა</p>}{r.photo_urls.filter(Boolean).map((u, i) => <img key={i} src={u} alt="შეფასების ფოტო" loading="lazy" className="w-full aspect-[4/3] object-cover rounded-xl"/>)}</article>)}</div><div className="mt-5"><LandingOrderButton onOrder={onBuy} label="შეუკვეთე" repeatBlocked={repeatBlocked} onReorder={onReorder}/></div></Sec>}
 
       {/* Gift */}
-      {c.sections.gift && <section className="sat-band-walnut mt-8 py-6"><div ref={giftRef} className="max-w-lg mx-auto px-4 flex items-center gap-3"><Gift className="w-8 h-8 shrink-0 sat-on-dark"/><div className="flex-1 min-w-0"><h2 className="sat-serif text-[20px] leading-tight sat-on-dark">{c.gift_heading}</h2><p className="text-[15px] mt-1 sat-on-dark">{c.gift_text}</p></div></div>{!repeatBlocked && <div className="max-w-lg mx-auto px-4 mt-3"><button type="button" onClick={nearBuy(giftRef.current)} className="sat-ghost w-full min-h-[48px] rounded-xl text-[16px] font-extrabold">აჩუქე SATORI — {money(sel.total)}₾</button></div>}</section>}
+      {c.sections.gift && <section className="sat-band-walnut mt-8 py-6"><div ref={giftRef} className="max-w-lg mx-auto px-4 flex items-center gap-3"><Gift className="w-8 h-8 shrink-0 sat-on-dark"/><div className="flex-1 min-w-0"><h2 className="sat-serif text-[20px] leading-tight sat-on-dark">{c.gift_heading}</h2><p className="text-[15px] mt-1 sat-on-dark">{c.gift_text}</p></div></div>{!repeatBlocked && <div className="max-w-lg mx-auto px-4 mt-3"><button type="button" onClick={onBuy} data-inline-order className="sat-ghost w-full min-h-[48px] rounded-xl text-[16px] font-extrabold">აჩუქე SATORI — {money(sel.total)}₾</button></div>}</section>}
 
       {/* Specs */}
       {c.sections.specs && specs.length > 0 && <Sec><H2>{c.specs_heading}</H2><dl className="sat-paper rounded-2xl grid grid-cols-2">{specs.map((s, i) => <div key={s.label} className={`p-3 ${i > 1 ? 'border-t sat-line-paper' : ''} ${i % 2 ? 'border-l sat-line-paper' : ''}`}><dt className="text-[13px] sat-body">{s.label}</dt><dd className="text-[15px] font-bold leading-snug">{s.value}</dd></div>)}</dl></Sec>}
@@ -188,8 +176,9 @@ export default function SatoriKnifeLanding({ product, config, selectedQty, onSel
 
       {/* Final offer */}
       <section ref={offerB} data-k="b" className="max-w-lg mx-auto px-4 pt-8 pb-4 scroll-mt-4"><OfferCard id="satori-offer-final" tiers={tiers} compareUnit={compareUnit} selectedQty={selectedQty} onSelect={choose} onBuy={onBuy} repeatBlocked={repeatBlocked} onReorder={onReorder} ribbon={c.ribbon} price={product.price} pct={pct} top={<div className="flex items-center gap-3 px-4 py-3 border-b sat-line-paper"><Hanko className="w-7 h-7 shrink-0"/><strong className="text-[15px] font-extrabold leading-snug">{c.title}</strong></div>}/></section>
+      <div className="max-w-lg mx-auto px-4 pt-6"><LandingOrderButton onOrder={onBuy} label="შეუკვეთე" repeatBlocked={repeatBlocked} onReorder={onReorder}/></div>
     </main>
-    <div aria-hidden={!stickyOn} className={`fixed bottom-0 inset-x-0 z-50 sat-bottom transition-transform duration-300 ${stickyOn ? 'translate-y-0' : 'translate-y-full pointer-events-none'}`}><div className="max-w-lg mx-auto px-4 py-3 flex gap-3 items-center">{repeatBlocked ? <RepeatOrderBlock orderNumber={repeatBlocked.orderNumber} onReorder={onReorder}/> : <><div className="shrink-0 leading-tight"><span className="text-[13px] font-bold sat-accent">{sel.qty} ცალი</span><div className="flex items-baseline gap-1.5"><strong className="text-[22px] font-black sat-on-dark">{money(sel.total)}₾</strong>{compareUnit && <s className="text-[13px] sat-muted-dark">{money(compareUnit * sel.qty)}₾</s>}</div></div><ShineButton onClick={onBuy} className="flex-1 text-[15px]">შეუკვეთე</ShineButton></>}</div></div>
+<LandingStickyOrder hidden={!stickyOn} className="fixed bottom-0 inset-x-0 z-50 sat-bottom"><div className="max-w-lg mx-auto px-4 py-3 flex gap-3 items-center">{repeatBlocked ? <RepeatOrderBlock orderNumber={repeatBlocked.orderNumber} onReorder={onReorder}/> : <><div className="shrink-0 leading-tight"><span className="text-[13px] font-bold sat-accent">{sel.qty} ცალი</span><div className="flex items-baseline gap-1.5"><strong className="text-[22px] font-black sat-on-dark">{money(sel.total)}₾</strong>{compareUnit && <s className="text-[13px] sat-muted-dark">{money(compareUnit * sel.qty)}₾</s>}</div></div><ShineButton onClick={onBuy} className="landing-order-button flex-1 text-[15px]">შეუკვეთე</ShineButton></>}</div></LandingStickyOrder>
     {toast && <div role="status" className={`fixed left-4 right-4 max-w-sm mx-auto z-40 sat-paper rounded-2xl p-3.5 text-[15px] font-medium shadow-lg transition-[bottom] ${stickyOn ? 'bottom-28' : 'bottom-4'}`}>📦 ახლახან შეუკვეთეს — {toast}</div>}
   </div>;
 }

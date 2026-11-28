@@ -1,4 +1,5 @@
 import { useState, useEffect, memo } from "react";
+import '@/styles/landing-order.css';
 
 const StickyAnnouncementBar = memo(({ variant }: { variant?: "camera" | "keratin" }) => {
   const [secondsLeft, setSecondsLeft] = useState(() => {
@@ -67,47 +68,9 @@ const StickyAnnouncementBar = memo(({ variant }: { variant?: "camera" | "keratin
   }
 
   return (
-    <div
-      style={{
-        position: "sticky",
-        top: 0,
-        zIndex: 60,
-        width: "100%",
-        height: 28,
-        background: "rgba(255, 106, 0, 0.92)",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "space-between",
-        padding: "0 12px",
-        borderBottom: "1px solid rgba(0,0,0,0.08)",
-        fontFamily: "'Noto Sans Georgian', 'FiraGO', sans-serif",
-      }}
-    >
-      {/* Left: lightning + text */}
-      <span
-        style={{
-          fontSize: 11,
-          fontWeight: 600,
-          color: "#fff",
-          whiteSpace: "nowrap",
-          opacity: 0.95,
-        }}
-      >
-        ⚡ ფლეშ ფასი:
-      </span>
-
-      {/* Right: timer */}
-      <span
-        style={{
-          fontFamily: "'Courier New', monospace",
-          fontSize: 13,
-          fontWeight: 700,
-          color: "#fff",
-          letterSpacing: 1,
-        }}
-      >
-        {mins}:{secs}
-      </span>
+    <div className="landing-flash-price sticky top-0 z-[60] w-full h-7 flex items-center justify-between px-3 isolate overflow-hidden">
+      <span className="text-xs font-semibold whitespace-nowrap">⚡ ფლეშ ფასი:</span>
+      <span className="font-mono text-sm font-bold tabular-nums">{mins}:{secs}</span>
     </div>
   );
 });

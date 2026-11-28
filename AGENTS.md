@@ -35,6 +35,7 @@ Queue RPCs mirror `callQueuePolicy.ts`; reuse call/cancel/callback services (`ca
 - Issue tickets (`customer_requests` kind `operator_flag`) change only via `support_ticket_*` RPCs (mirrored in `src/lib/supportTickets.ts`) and hold leads via `orders.support_hold`, never status/stock, so support hand-off is not a call outcome.
 - Dedicated landings reuse GenericLanding checkout via a presentation prop; reviews/stats use product-id RPCs (`product_review_feed`/`product_landing_stats`) so SKU renames are safe.
 - KERAVÉ® landings share one page/editor via the `KERAVE_PRODUCTS` registry.
+- Landing inline CTAs reuse existing order handlers; `useInlineOrderVisibility` observes buttons, not sections, so sticky bars hide only while a CTA is visible.
 - Test SKUs (`src/lib/testProducts.ts`) stay off storefront lists (homepage feed/search), never off admin or landing/checkout lookups.
 - Normalization/risk metadata writes stay separate from live-guarded status writes; `orders_confirmed_hold_guard` preserves confirmed statuses, and intentional staff holds use the RLS-preserving `orders_intentional_hold` RPC with a transaction-local override so stale scoring cannot undo operator confirmation.
 - Accountant customs names resolve through the exact-SKU registry in `src/lib/accountantInvoiceNames.ts` for both tables and CSV exports; preserve suffixes/leading zeroes and mark absent mappings explicitly, so invoice descriptions never replace catalog titles or financial calculations.

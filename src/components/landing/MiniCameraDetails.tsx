@@ -9,7 +9,7 @@ import { Reveal } from './cameraVisuals';
 import nanox from '@/assets/nanox-logo.webp.asset.json';
 const benefitIcons=[Ruler,Wifi,Moon];
 const useIcons=[Home,Cat,Store,Plane];
-export default function MiniCameraDetails({config:c,reviews,countOverride,showAiSummary,aiThemes,aiText,variant}:{variant?:'vacuum';config:MiniCameraConfig;reviews:CameraReview[];countOverride?:number;showAiSummary?:boolean;aiThemes?:string[];aiText?:string}) {
+export default function MiniCameraDetails({config:c,reviews,countOverride,showAiSummary,aiThemes,aiText,variant,afterReviews}:{afterReviews?:ReactNode;variant?:'vacuum';config:MiniCameraConfig;reviews:CameraReview[];countOverride?:number;showAiSummary?:boolean;aiThemes?:string[];aiText?:string}) {
  const [split,setSplit]=useState(50);
  const blocks:{key:string;dark?:boolean;node:ReactNode}[]=[];
  const heading=(key:string)=><h2 className="text-[28px] mb-6">{c.headings[key]}</h2>;
@@ -31,5 +31,5 @@ export default function MiniCameraDetails({config:c,reviews,countOverride,showAi
  if(!vac && c.sections.faq && c.faq.some(f=>f.answer)) blocks.push({key:'faq',node:<>{heading('faq')}<Accordion type="single" collapsible className="cam-card px-5">{c.faq.filter(f=>f.answer).map((f,i)=><AccordionItem key={i} value={String(i)}><AccordionTrigger className="text-left text-base font-bold">{f.question}</AccordionTrigger><AccordionContent className="text-base">{f.answer}</AccordionContent></AccordionItem>)}</Accordion></>});
  if(sizeBlock && sizeBlock.dark && hasDayNight) blocks.push(sizeBlock);
  let light=0;
- return <div>{blocks.map(b=>{const cls=b.dark?'cam-band-dark':(light++%2===0?'bg-background':'cam-band-grey');return <Reveal key={b.key} className={`${cls} py-12 px-5`}><div className="max-w-lg mx-auto">{b.node}</div></Reveal>;})}</div>;
+ return <div>{blocks.map(b=>{const cls=b.dark?'cam-band-dark':(light++%2===0?'bg-background':'cam-band-grey');return <Reveal key={b.key} className={`${cls} py-12 px-5`}><div className="max-w-lg mx-auto">{b.node}{b.key==='reviews' && <div className="mt-6">{afterReviews}</div>}</div></Reveal>;})}</div>;
 }

@@ -1,3 +1,6 @@
+import LandingOrderButton from '@/components/landing/LandingOrderButton';
+import LandingStickyOrder from '@/components/landing/LandingStickyOrder';
+import { useInlineOrderVisibility } from '@/hooks/useInlineOrderVisibility';
 import { useState, useEffect, memo } from "react";
 import logoSrc from "@/assets/logo.png";
 import { useSiteBranding } from "@/hooks/useSiteBranding";
@@ -109,6 +112,7 @@ const WrenchLanding = ({ product, config: _config, landingSlug }: WrenchLandingP
     setRepeatBlocked(null);
   };
 
+  const { pageRef, inlineVisible } = useInlineOrderVisibility();
   const handleCTA = () => setCodOpen(true);
 
   const goToSuccess = (onum: string) => navigate(`/success?order=${onum}`);
@@ -147,7 +151,7 @@ const WrenchLanding = ({ product, config: _config, landingSlug }: WrenchLandingP
   const handleDoneClose = () => setDoneOpen(false);
 
   return (
-    <div className="min-h-screen bg-background pb-36">
+    <div ref={pageRef} className="min-h-screen bg-background pb-36">
       {/* Header */}
       <header className="sticky top-0 z-40 bg-dark-surface border-b border-border/30 shadow-md">
         <div className="container max-w-2xl mx-auto px-4 py-3 flex items-center">
@@ -272,7 +276,10 @@ const WrenchLanding = ({ product, config: _config, landingSlug }: WrenchLandingP
         />
 
         {/* REVIEWS */}
+        <LandingOrderButton onOrder={handleCTA} repeatBlocked={repeatBlocked} onReorder={handleReorder} />
+
         <LandingReviews reviews={REVIEWS} />
+        <LandingOrderButton onOrder={handleCTA} repeatBlocked={repeatBlocked} onReorder={handleReorder} />
 
         {/* TECH SPECS */}
         <section>
@@ -319,10 +326,11 @@ const WrenchLanding = ({ product, config: _config, landingSlug }: WrenchLandingP
             </div>
           </section>
         )}
+        <div className="pt-8"><LandingOrderButton onOrder={handleCTA} repeatBlocked={repeatBlocked} onReorder={handleReorder} /></div>
       </div>
 
       {/* STICKY CTA */}
-      <div className="fixed bottom-0 left-0 right-0 z-50 bg-card/95 backdrop-blur-sm border-t border-border p-3 shadow-[0_-4px_20px_rgba(0,0,0,0.12)]">
+      <LandingStickyOrder hidden={inlineVisible} className="fixed bottom-0 left-0 right-0 z-50 bg-card/95 backdrop-blur-sm border-t border-border p-3 shadow-[0_-4px_20px_rgba(0,0,0,0.12)]">
         <div className="container max-w-2xl mx-auto">
           {repeatBlocked ? (
             <RepeatOrderBlock orderNumber={repeatBlocked.orderNumber} onReorder={handleReorder} />
@@ -336,7 +344,7 @@ const WrenchLanding = ({ product, config: _config, landingSlug }: WrenchLandingP
               </div>
               <Button
                 onClick={handleCTA}
-                className="flex-1 h-14 text-lg font-extrabold rounded-xl bg-success hover:bg-success/90 text-success-foreground shadow-lg animate-cta-pulse-success"
+                className="landing-order-button flex-1 h-14 text-lg font-extrabold rounded-xl bg-success hover:bg-success/90 text-success-foreground shadow-lg animate-cta-pulse-success"
                 size="lg"
               >
                 <ShoppingCart className="w-5 h-5 mr-2" /> შეუკვეთე ახლა
@@ -344,7 +352,7 @@ const WrenchLanding = ({ product, config: _config, landingSlug }: WrenchLandingP
             </div>
           )}
         </div>
-      </div>
+      </LandingStickyOrder>
 
       {/* Modals */}
       <CODFormModal

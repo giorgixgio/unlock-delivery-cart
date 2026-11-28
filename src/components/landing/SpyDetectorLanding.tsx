@@ -1,3 +1,6 @@
+import LandingOrderButton from '@/components/landing/LandingOrderButton';
+import LandingStickyOrder from '@/components/landing/LandingStickyOrder';
+import { useInlineOrderVisibility } from '@/hooks/useInlineOrderVisibility';
 import { useState, useEffect, memo } from "react";
 import logoSrc from "@/assets/logo.png";
 import { useSiteBranding } from "@/hooks/useSiteBranding";
@@ -113,6 +116,7 @@ const SpyDetectorLanding = ({ product, config: _config, landingSlug, landingVari
     setRepeatBlocked(null);
   };
 
+  const { pageRef, inlineVisible } = useInlineOrderVisibility();
   const handleCTA = () => setCodOpen(true);
 
   const goToSuccess = (onum: string) => navigate(`/success?order=${onum}`);
@@ -153,7 +157,7 @@ const SpyDetectorLanding = ({ product, config: _config, landingSlug, landingVari
   const images = (product.images && product.images.length > 0) ? product.images : [product.image];
 
   return (
-    <div className="min-h-screen bg-[#0a0a0a] text-white pb-36">
+    <div ref={pageRef} className="min-h-screen bg-[#0a0a0a] text-white pb-36">
       {/* Urgency banner */}
       <div className="bg-red-600 text-white text-center py-2 px-4">
         <p className="text-xs sm:text-sm font-bold animate-pulse">
@@ -304,7 +308,10 @@ const SpyDetectorLanding = ({ product, config: _config, landingSlug, landingVari
         />
 
         {/* REVIEWS */}
+        <LandingOrderButton onOrder={handleCTA} repeatBlocked={repeatBlocked} onReorder={handleReorder} />
+
         <LandingReviews reviews={REVIEWS} dark />
+        <LandingOrderButton onOrder={handleCTA} repeatBlocked={repeatBlocked} onReorder={handleReorder} />
 
         {/* TECH SPECS */}
         <section>
@@ -351,10 +358,11 @@ const SpyDetectorLanding = ({ product, config: _config, landingSlug, landingVari
             </div>
           </section>
         )}
+        <div className="pt-8"><LandingOrderButton onOrder={handleCTA} repeatBlocked={repeatBlocked} onReorder={handleReorder} /></div>
       </div>
 
       {/* STICKY CTA */}
-      <div className="fixed bottom-0 left-0 right-0 z-50 bg-[#111111]/95 backdrop-blur-sm border-t border-white/10 p-3 shadow-[0_-4px_30px_rgba(220,38,38,0.15)]">
+      <LandingStickyOrder hidden={inlineVisible} className="fixed bottom-0 left-0 right-0 z-50 bg-[#111111]/95 backdrop-blur-sm border-t border-white/10 p-3 shadow-[0_-4px_30px_rgba(220,38,38,0.15)]">
         <div className="container max-w-2xl mx-auto">
           {repeatBlocked ? (
             <RepeatOrderBlock orderNumber={repeatBlocked.orderNumber} onReorder={handleReorder} />
@@ -368,7 +376,7 @@ const SpyDetectorLanding = ({ product, config: _config, landingSlug, landingVari
               </div>
               <Button
                 onClick={handleCTA}
-                className="flex-1 h-16 rounded-xl bg-red-600 hover:bg-red-700 text-white shadow-lg shadow-red-600/30 animate-[pulse_3s_ease-in-out_infinite] flex flex-col items-center justify-center gap-0.5 px-4"
+                className="landing-order-button flex-1 h-16 rounded-xl bg-red-600 hover:bg-red-700 text-white shadow-lg shadow-red-600/30 animate-[pulse_3s_ease-in-out_infinite] flex flex-col items-center justify-center gap-0.5 px-4"
                 size="lg"
               >
                 <span className="flex items-center gap-2 text-lg font-extrabold leading-tight">
@@ -379,7 +387,7 @@ const SpyDetectorLanding = ({ product, config: _config, landingSlug, landingVari
             </div>
           )}
         </div>
-      </div>
+      </LandingStickyOrder>
 
       {/* Modals */}
       <CODFormModal

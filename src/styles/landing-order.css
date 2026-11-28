@@ -1,0 +1,22 @@
+.landing-order-button.landing-order-button {
+  background: hsl(var(--landing-order));
+  color: hsl(var(--landing-order-foreground));
+  border-color: hsl(var(--landing-order));
+  min-height: 56px;
+  height: auto;
+  white-space: normal;
+  line-height: 1.4;
+  border-radius: 8px;
+  font-size: 18px;
+  font-weight: 800;
+  padding: 14px 12px;
+}
+.landing-order-button.landing-order-button:hover { background: hsl(var(--landing-order-hover)); }
+.landing-flash-price { background: hsl(var(--landing-order)); color: hsl(var(--landing-order-foreground)); }
+.landing-sticky-order {
+  transition: transform 250ms ease, opacity 250ms ease;
+  padding-bottom: max(12px, env(safe-area-inset-bottom));
+}
+.landing-sticky-order[data-hidden='true'] { transform: translateY(100%); opacity: 0; pointer-events: none; }
+.landing-sticky-order[data-hidden='false'] { transform: translateY(0); opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .landing-sticky-order { transition: none; } }

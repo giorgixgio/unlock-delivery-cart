@@ -1,3 +1,6 @@
+import LandingOrderButton from '@/components/landing/LandingOrderButton';
+import LandingStickyOrder from '@/components/landing/LandingStickyOrder';
+import { useInlineOrderVisibility } from '@/hooks/useInlineOrderVisibility';
 import { useState, useEffect } from "react";
 import logoSrc from "@/assets/logo.png";
 import { useSiteBranding } from "@/hooks/useSiteBranding";
@@ -82,6 +85,7 @@ const TailoredLanding = ({ product, config, landingSlug, upsellOverride = null }
   const benefitSections = (config.sections || []).filter((s) => s.type !== "faq");
   const faqSections = (config.sections || []).filter((s) => s.type === "faq");
 
+  const { pageRef, inlineVisible } = useInlineOrderVisibility();
   const handleCTA = () => setCodOpen(true);
 
   const goToSuccess = (onum: string) => navigate(`/success?order=${onum}`);
@@ -122,7 +126,7 @@ const TailoredLanding = ({ product, config, landingSlug, upsellOverride = null }
   const handleDoneClose = () => setDoneOpen(false);
 
   return (
-    <div className="min-h-screen bg-background pb-36">
+    <div ref={pageRef} className="min-h-screen bg-background pb-36">
       {/* Header */}
       <header className="sticky top-0 z-40 bg-card/95 backdrop-blur-sm border-b border-border shadow-sm">
         <div className="container max-w-lg mx-auto px-4 py-3 flex items-center">
@@ -192,17 +196,21 @@ const TailoredLanding = ({ product, config, landingSlug, upsellOverride = null }
         />
 
         {/* Reviews */}
+        <LandingOrderButton onOrder={handleCTA} repeatBlocked={repeatBlocked} onReorder={handleReorder} />
+
         <LandingReviews />
+        <LandingOrderButton onOrder={handleCTA} repeatBlocked={repeatBlocked} onReorder={handleReorder} />
 
         {/* FAQ sections */}
         {faqSections.length > 0 && <LandingSections sections={faqSections} />}
 
         {/* Photo gallery */}
         <ProductPhotoGallery images={product.images || []} alt={product.title} />
+        <div className="pt-8"><LandingOrderButton onOrder={handleCTA} repeatBlocked={repeatBlocked} onReorder={handleReorder} /></div>
       </div>
 
       {/* Sticky CTA */}
-      <div className="fixed bottom-0 left-0 right-0 z-50 bg-card/95 backdrop-blur-sm border-t border-border p-3 shadow-[0_-4px_20px_rgba(0,0,0,0.08)]">
+      <LandingStickyOrder hidden={inlineVisible} className="fixed bottom-0 left-0 right-0 z-50 bg-card/95 backdrop-blur-sm border-t border-border p-3 shadow-[0_-4px_20px_rgba(0,0,0,0.08)]">
         <div className="container max-w-lg mx-auto">
           {repeatBlocked ? (
             <RepeatOrderBlock orderNumber={repeatBlocked.orderNumber} onReorder={handleReorder} />
@@ -216,7 +224,7 @@ const TailoredLanding = ({ product, config, landingSlug, upsellOverride = null }
               </div>
               <Button
                 onClick={handleCTA}
-                className="flex-1 h-14 text-lg font-bold rounded-xl bg-success hover:bg-success/90 text-success-foreground shadow-lg animate-cta-pulse-success"
+                className="landing-order-button flex-1 h-14 text-lg font-bold rounded-xl bg-success hover:bg-success/90 text-success-foreground shadow-lg animate-cta-pulse-success"
                 size="lg"
               >
                 <ShoppingCart className="w-5 h-5 mr-2" /> შეუკვეთე ახლა
@@ -224,7 +232,7 @@ const TailoredLanding = ({ product, config, landingSlug, upsellOverride = null }
             </div>
           )}
         </div>
-      </div>
+      </LandingStickyOrder>
 
       {/* Modals */}
       <CODFormModal

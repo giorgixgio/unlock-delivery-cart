@@ -1,3 +1,6 @@
+import LandingOrderButton from '@/components/landing/LandingOrderButton';
+import LandingStickyOrder from '@/components/landing/LandingStickyOrder';
+import { useInlineOrderVisibility } from '@/hooks/useInlineOrderVisibility';
 import { trackFunnel } from "@/lib/funnelTracker";
 import { lazyWithRetry } from "@/lib/deployGuard";
 import { useMemo, useEffect, useState, lazy, Suspense, useRef } from "react";
@@ -320,6 +323,7 @@ const GenericLanding = ({
     setRepeatBlocked(null);
   };
 
+  const { pageRef, inlineVisible } = useInlineOrderVisibility();
   const handleCTA = () => setCodOpen(true);
 
   const goToSuccess = (orderNumber: string) => navigate(`/success?order=${orderNumber}`);
@@ -380,7 +384,7 @@ const GenericLanding = ({
   const handleDoneClose = () => setDoneOpen(false);
 
   return (
-    <div className={`min-h-screen bg-background ${woodPresentation ? "" : "pb-36"}`}>
+    <div ref={pageRef} className={`min-h-screen bg-background ${woodPresentation ? "" : "pb-36"}`}>
       {woodPresentation && drEntry ? <WoodDiscLanding product={product} config={woodDiscConfig} selectedQty={selectedQty} onSelect={setSelectedQty} onBuy={handleCTA} repeatBlocked={repeatBlocked} onReorder={handleReorder} preview={satoriPreviewMode(window.location.search)} modalOpen={codOpen || bumpOpen || addressOpen || doneOpen || singleUpsellOpen || upsellOpen} entry={drEntry} scratchEligible={scratchEligible} giftActive={scratchActive} onActivateGift={handleScratchActivate} scratchTester={scratchTester} scratchPhone={scratchPhone}/> : satoriPresentation ? <SatoriKnifeLanding product={product} config={satoriConfig} selectedQty={selectedQty} onSelect={setSelectedQty} onBuy={handleCTA} repeatBlocked={repeatBlocked} onReorder={handleReorder} preview={satoriPreviewMode(window.location.search)} modalOpen={codOpen || bumpOpen || addressOpen || doneOpen || singleUpsellOpen || upsellOpen} entry={drEntry} /> : keratinPresentation ? <KeratinMaskLanding product={product} config={keratinConfig} selectedQty={selectedQty} onSelect={setSelectedQty} onBuy={handleCTA} repeatBlocked={repeatBlocked} onReorder={handleReorder} preview={keratinPreviewMode(window.location.search)} entry={keraveEntry} /> : cameraPresentation ? <MiniCameraLanding product={product} config={cameraConfig} selectedQty={selectedQty} onSelect={setSelectedQty} onBuy={handleCTA} repeatBlocked={repeatBlocked} onReorder={handleReorder} skin={usesVacuumPresentation(product.sku) ? 'vacuum' : undefined} gift={giftOffer && giftProduct ? <FreeGiftCard offer={giftOffer} giftProduct={giftProduct} /> : undefined} /> : <>
       {genericScratch && scratchActive && <div role="status" className="scratch-cta px-4 py-2 text-center text-sm font-bold">🎁 საჩუქარი გააქტიურებულია — +1 ცალი უფასოდ შენს შეკვეთაზე</div>}
       {genericPopup && <ScratchGiftPopup image={product.images?.[0] || product.image} initialPhone={scratchPhone} onActivate={async (p) => { await handleScratchActivate(p); setGenericPopup(false); }} onClose={() => setGenericPopup(false)} />}
@@ -401,13 +405,14 @@ const GenericLanding = ({
       >
         {/* 1+1 sticky offer banner (per-product) */}
         {onePlusOneEnabled && !repeatBlocked && (
-          <div className="sticky top-[76px] z-30 bg-background py-2">
+          <div className="bg-background py-2">
             <OnePlusOneOffer
               slug={product.handle || landingSlug}
               unitPrice={product.price}
               timerMinutes={offerTimerMinutes}
               onOrder={handleCTA}
             />
+            <div className="mt-3"><LandingOrderButton onOrder={handleCTA} repeatBlocked={repeatBlocked} onReorder={handleReorder} label={onePlusOneEnabled ? "შეუკვეთე 2 ცალი ერთი ფასად" : "შეუკვეთე ახლა"} /></div>
           </div>
         )}
 
@@ -492,12 +497,16 @@ const GenericLanding = ({
         )}
 
 
+        {!onePlusOneEnabled && <LandingOrderButton onOrder={handleCTA} repeatBlocked={repeatBlocked} onReorder={handleReorder} label={onePlusOneEnabled ? "შეუკვეთე 2 ცალი ერთი ფასად" : "შეუკვეთე ახლა"} />}
+
         {/* Reviews */}
         <LandingReviews />
+        <LandingOrderButton onOrder={handleCTA} repeatBlocked={repeatBlocked} onReorder={handleReorder} label={onePlusOneEnabled ? "შეუკვეთე 2 ცალი ერთი ფასად" : "შეუკვეთე ახლა"} />
+        <div className="pt-8"><LandingOrderButton onOrder={handleCTA} repeatBlocked={repeatBlocked} onReorder={handleReorder} label={onePlusOneEnabled ? "შეუკვეთე 2 ცალი ერთი ფასად" : "შეუკვეთე ახლა"} /></div>
       </div>
 
       {/* Sticky CTA */}
-      <div className="fixed bottom-0 left-0 right-0 z-50 bg-card/95 backdrop-blur-sm border-t border-border p-3 shadow-[0_-4px_20px_rgba(0,0,0,0.08)]">
+      <LandingStickyOrder hidden={inlineVisible} className="fixed bottom-0 left-0 right-0 z-50 bg-card/95 backdrop-blur-sm border-t border-border p-3 shadow-[0_-4px_20px_rgba(0,0,0,0.08)]">
         <div className="container max-w-lg mx-auto">
           {repeatBlocked ? (
             <RepeatOrderBlock orderNumber={repeatBlocked.orderNumber} onReorder={handleReorder} />
@@ -517,7 +526,7 @@ const GenericLanding = ({
               </div>
               <Button
                 onClick={handleCTA}
-                className="flex-1 min-h-14 rounded-xl bg-success px-2 text-sm font-bold leading-tight text-success-foreground shadow-lg hover:bg-success/90 animate-cta-pulse-success sm:text-base"
+                className="landing-order-button flex-1 min-h-14 rounded-xl bg-success px-2 text-sm font-bold leading-tight text-success-foreground shadow-lg hover:bg-success/90 animate-cta-pulse-success sm:text-base"
                 size="lg"
               >
                 <ShoppingCart className="h-5 w-5 mr-1.5 flex-shrink-0" />
@@ -530,7 +539,7 @@ const GenericLanding = ({
             </>
           )}
         </div>
-      </div>
+      </LandingStickyOrder>
 
       </>}
       {/* Modals */}

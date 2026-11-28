@@ -18,6 +18,9 @@
 
     --primary: 14 90% 52%;
     --primary-foreground: 0 0% 100%;
+    --landing-order: 25 100% 50%;
+    --landing-order-hover: 25 100% 44%;
+    --landing-order-foreground: 0 0% 100%;
 
     --secondary: 35 100% 50%;
     --secondary-foreground: 0 0% 100%;

@@ -1,3 +1,7 @@
+import { Button } from '@/components/ui/button';
+import LandingOrderButton from '@/components/landing/LandingOrderButton';
+import LandingStickyOrder from '@/components/landing/LandingStickyOrder';
+import { useInlineOrderVisibility } from '@/hooks/useInlineOrderVisibility';
 import '@/styles/keratin.css';
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { ShieldCheck, Truck, Banknote, PhoneCall, Droplet, Sparkles, Waves, Leaf, Star, Check, X, ArrowRight } from 'lucide-react';
@@ -30,19 +34,6 @@ function Reveal({ children, className = '', id }: { children: ReactNode; classNa
     return () => io.disconnect();
   }, []);
   return <section id={id} ref={ref} className={`k-reveal ${seen ? 'is-seen' : ''} ${className}`}>{children}</section>;
-}
-
-/** Tracks whether an element is on screen (used for the sticky bar). */
-function useOnScreen(ref: RefObject<HTMLElement>, initial: boolean, past = false) {
-  const [on, setOn] = useState(initial);
-  useEffect(() => {
-    const el = ref.current; if (!el) { setOn(false); return; }
-    // "past" counts as on-screen so the sticky bar stays hidden below the final offer (footer).
-    const io = new IntersectionObserver(([e]) => setOn(e.isIntersecting || (past && e.boundingClientRect.bottom < 0)), { threshold: 0 });
-    io.observe(el);
-    return () => io.disconnect();
-  }, [ref, past]);
-  return on;
 }
 
 const Stars = ({ className = 'w-4 h-4' }: { className?: string }) => <span className="flex k-goldtx">{Array.from({ length: 5 }, (_, i) => <Star key={i} className={`${className} fill-current`} />)}</span>;
@@ -94,6 +85,7 @@ const Molecule = ({ label, tone }: { label: string; tone: 'rose' | 'gold' }) => 
 interface Props { product: Product; config?: Partial<KeratinMaskConfig> | null; selectedQty: number; onSelect: (n: number) => void; onBuy: () => void; repeatBlocked: LastOrderRecord | null; onReorder: () => void; preview: boolean; entry?: KeraveProduct }
 
 export default function KeratinMaskLanding({ product, config, selectedQty, onSelect, onBuy, repeatBlocked, onReorder, preview, entry = KERAVE_PRODUCTS[0] }: Props) {
+  const { pageRef, inlineVisible } = useInlineOrderVisibility();
   const c = resolveKeratinConfig(config, entry.defaults);
   const { logoUrl, siteName } = useSiteBranding();
   const { data: reviews = [] } = useProductReviews(product.id, product.sku, preview);
@@ -106,10 +98,7 @@ export default function KeratinMaskLanding({ product, config, selectedQty, onSel
   const heroCta = useRef<HTMLDivElement>(null);
   const finalOffer = useRef<HTMLDivElement>(null);
   const mainOffer = useRef<HTMLDivElement>(null);
-  const heroOn = useOnScreen(heroCta, true);
-  const finalOn = useOnScreen(finalOffer, false, true);
-  const mainOn = useOnScreen(mainOffer, false);
-  const stickyOn = !heroOn && !finalOn && !mainOn;
+  const stickyOn = !inlineVisible;
 
   const rating = cameraRating(reviews);
   const sold = stats ? cameraSoldLabel(stats.sold_units) : 0;
@@ -135,7 +124,7 @@ export default function KeratinMaskLanding({ product, config, selectedQty, onSel
   }, [stats?.recent_cities, s.recent, entry.toastKey]);
 
   const go = (i: number) => { setActive(i); gallery.current?.scrollTo({ left: i * gallery.current.clientWidth, behavior: reduced() ? 'auto' : 'smooth' }); };
-  const cta = (label = 'შეუკვეთე ახლა') => repeatBlocked ? <RepeatOrderBlock orderNumber={repeatBlocked.orderNumber} onReorder={onReorder} /> : <button type="button" onClick={onBuy} className="k-btn"><span className="relative z-[1] flex items-center justify-center gap-2">{label}<ArrowRight className="w-5 h-5" /></span></button>;
+  const cta = () => <LandingOrderButton onOrder={onBuy} repeatBlocked={repeatBlocked} onReorder={onReorder} />;
 
   const proof = rating.count >= 5
     ? <a href="#keratin-reviews" className="inline-flex items-center gap-1.5 text-[14px]"><Stars /><strong>{rating.average.toFixed(1)}</strong><span className="k-mutetx">· {rating.count} შეფასება</span></a>
@@ -160,7 +149,7 @@ export default function KeratinMaskLanding({ product, config, selectedQty, onSel
         </button>;
       })}
     </div>
-    <div className="mt-4">{cta(`შეუკვეთე — ${money(total)}₾`)}</div>
+    <div className="mt-4">{cta()}</div>
     <p className="text-center text-[13px] k-mutetx mt-2">{c.cta_note}</p>
     <ul className="k-assure mt-4">
       <li><Banknote className="w-5 h-5" /><span>გადახდა მიღებისას</span></li>
@@ -177,14 +166,14 @@ export default function KeratinMaskLanding({ product, config, selectedQty, onSel
         <p className="text-[14px]"><strong className="text-[18px]">{money(total)}₾</strong>{compare && <s className="k-mutetx ml-1.5">{money(compare)}₾</s>}{pct > 0 && <span className="k-rose font-bold ml-1.5">−{pct}%</span>}</p>
       </div>
     </div>
-    <div className="mt-3">{cta('შეუკვეთე ახლა')}</div>
+    <div className="mt-3">{cta()}</div>
   </div>;
 
   const benefitIcons = [Sparkles, Droplet, Waves, Leaf];
   const trustIcons = [Banknote, Truck, ShieldCheck, Droplet];
   const ritual = c.ritual.filter(Boolean);
 
-  return <div className="keratin-page min-h-screen">
+  return <div ref={pageRef} className="keratin-page min-h-screen pb-36">
     <StickyAnnouncementBar variant="keratin" />
     <header className="k-header"><div className="max-w-lg mx-auto px-4 h-12 flex items-center justify-between"><a href="/" aria-label={siteName}><img src={logoUrl || logo} alt={siteName} width={112} height={28} className="h-7 w-auto" /></a><span className="flex gap-1.5 text-[13px] font-semibold items-center"><ShieldCheck className="w-4 h-4 k-rose" />გადახდა მიღებისას</span></div></header>
 
@@ -327,6 +316,7 @@ export default function KeratinMaskLanding({ product, config, selectedQty, onSel
       <h2 className="text-[28px] leading-tight text-center k-wrap">{c.headings.reviews}</h2>
       {rating.count > 0 && <div className="flex justify-center items-center gap-2 mt-2"><Stars className="w-5 h-5" /><strong className="text-[18px]">{rating.average.toFixed(1)}</strong><span className="k-mutetx text-[14px]">· {rating.count}</span></div>}
       <div className="mt-4"><CameraReviewList reviews={reviews} /></div>
+      <div className="mt-5">{cta()}</div>
     </Reveal>}
 
     {/* Details — compact accordions */}
@@ -346,13 +336,14 @@ export default function KeratinMaskLanding({ product, config, selectedQty, onSel
     </section>}
     
 
+    <div className="max-w-lg mx-auto px-4 pt-8">{cta()}</div>
     {toast && <div role="status" className={`k-toast fixed left-4 right-4 z-40 max-w-sm mx-auto rounded-full px-4 py-2.5 text-[14px] text-center ${stickyOn ? 'bottom-[96px]' : 'bottom-5'}`}>ახლახან შეუკვეთეს: {toast}</div>}
 
-    <div className={`k-sticky ${stickyOn ? 'on' : ''}`} aria-hidden={!stickyOn} style={{ paddingBottom: 'calc(10px + env(safe-area-inset-bottom))' }}>
+    <LandingStickyOrder hidden={!stickyOn} className="k-sticky on">
       <div className="max-w-lg mx-auto flex items-center gap-3">
         <div className="shrink-0"><p className="text-[12px] k-mutetx leading-none">{selectedQty} ცალი</p><p className="k-serif text-[24px] font-bold leading-tight">{money(total)}₾</p>{compare && <s className="text-[12px] k-mutetx leading-none block">{money(compare)}₾</s>}</div>
-        <div className="flex-1">{repeatBlocked ? <RepeatOrderBlock orderNumber={repeatBlocked.orderNumber} onReorder={onReorder} compact /> : <button type="button" tabIndex={stickyOn ? 0 : -1} onClick={onBuy} className="k-btn"><span className="relative z-[1]">შეუკვეთე ახლა</span></button>}</div>
+        <div className="flex-1">{repeatBlocked ? <RepeatOrderBlock orderNumber={repeatBlocked.orderNumber} onReorder={onReorder} compact /> : <Button type="button" onClick={onBuy} className="landing-order-button w-full">შეუკვეთე ახლა</Button>}</div>
       </div>
-    </div>
+    </LandingStickyOrder>
   </div>;
 }

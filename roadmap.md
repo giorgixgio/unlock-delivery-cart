@@ -1,3 +1,8 @@
+# Roadmap — Inline landing order buttons
+- [x] Add shared inline buttons after offers/reviews and at the content bottom across /p presentations; preserve checkout and quantity state.
+- [x] Hide sticky bars while inline buttons intersect, animate transitions, and fix the translucent flash label.
+- [x] Verified all inline buttons on eight real product pages, selected quantity in the unchanged popup, mobile/desktop visibility and no overflow; 57 targeted tests passed. No customer orders submitted.
+
 # Roadmap — Callback timing
 - [x] Captured exact live tier in migration 0111 and mirrored callback-only due-time eligibility in both modes.
 - [x] Shared picker offers 2/3/4 hours and tomorrow with Tbilisi previews and working-hour rollover; custom datetime interpreted in Tbilisi. Quick Review now releases its callback lock too.
