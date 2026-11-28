@@ -1,5 +1,4 @@
-import { Banknote, Truck, PackageCheck, RotateCcw, Users } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Banknote, Truck, PackageCheck, Users } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { LANDING_POLICY_REASSURANCE } from '@/lib/storePolicies';
@@ -21,7 +20,6 @@ export default function LandingOrderTrust({ product }: { product: Product }) {
       <span className="flex gap-2 items-start"><Banknote className="w-4 h-4 shrink-0 text-success" />გადახდა მიტანისას</span>
       <span className="flex gap-2 items-start"><Truck className="w-4 h-4 shrink-0 text-success" />{LANDING_POLICY_REASSURANCE.deliveryLabel}</span>
       <span className="flex gap-2 items-start"><PackageCheck className="w-4 h-4 shrink-0 text-muted-foreground" />{LANDING_POLICY_REASSURANCE.inspectionLabel}</span>
-      <Link to="/returns" className="flex gap-2 items-start underline underline-offset-2"><RotateCcw className="w-4 h-4 shrink-0 text-success" />დაბრუნების პოლიტიკა</Link>
     </div>
     {count > 0 && <p className="flex items-center justify-center gap-2 text-sm font-bold"><Users className="w-4 h-4 text-success" />{count}+ მომხმარებელმა უკვე მიიღო</p>}
   </div>;

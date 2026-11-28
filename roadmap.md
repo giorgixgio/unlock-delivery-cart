@@ -1,3 +1,7 @@
+# Roadmap — Landing reassurance wording
+- [x] Replace the inspection placeholder with ხარისხის გარანტია, remove the added returns links and inspection FAQ, and explain cash/card-terminal payment to the courier upon arrival; checkout and sticky visibility unchanged.
+- [x] Verified the expanded payment answer and removed items on the mobile keratin-mask page; four policy tests pass, no browser errors, preview build clean.
+
 # Roadmap — Landing offer and trust refinements
 - [x] Moved offers below pricing, unified catalog compare prices, removed public SKU labels and excess bottom space.
 - [x] Added policy-based FAQ/trust and ten-minute cached real delivered-order counts; inspection remains clearly unconfirmed, delivery uses configured 1–2/2–4 days. Checkout and sticky visibility unchanged.
