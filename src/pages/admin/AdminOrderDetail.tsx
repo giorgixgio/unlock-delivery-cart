@@ -718,7 +718,7 @@ const AdminOrderDetail = () => {
     ["new", "on_hold"].includes(order.status) ||
     !order.is_confirmed ||
     order.review_required
-  ) && order.status !== "merged" && order.status !== "canceled";
+  ) && !order.is_fulfilled && !["merged", "canceled", "returned", "return_review", "shipped", "delivered", "packed"].includes(order.status);
 
   if (loading) {
     return (

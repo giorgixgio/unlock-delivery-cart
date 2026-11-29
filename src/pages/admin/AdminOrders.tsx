@@ -154,10 +154,12 @@ const AdminOrders = () => {
       supabase
         .from("orders")
         .select("id").not("tags", "cs", "{test_sku}")
+        .eq("is_fulfilled", false)
         .neq("status", "merged")
         .neq("status", "canceled")
         .neq("status", "returned")
         .neq("status", "return_review")
+        .not("status", "in", "(shipped,delivered,packed)")
         .or("status.in.(new,on_hold,pending_bump),is_confirmed.eq.false,review_required.eq.true"),
       supabase
         .from("orders")
@@ -204,10 +206,12 @@ const AdminOrders = () => {
     // Tab-based filtering
     if (activeTab === "review") {
       query = query
+        .eq("is_fulfilled", false)
         .neq("status", "merged")
         .neq("status", "canceled")
         .neq("status", "returned")
         .neq("status", "return_review")
+        .not("status", "in", "(shipped,delivered,packed)")
         .or("status.in.(new,on_hold,pending_bump),is_confirmed.eq.false,review_required.eq.true")
         .order("risk_score", { ascending: false })
         .order("created_at", { ascending: false });

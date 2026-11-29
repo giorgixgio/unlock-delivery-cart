@@ -130,7 +130,11 @@ const AdminDashboard = () => {
 
       const needsReview = active.filter(
         (o) =>
-          o.status === "new" || o.status === "on_hold" || o.status === "pending_bump" || !o.is_confirmed || o.review_required
+          !o.is_fulfilled &&
+          o.status !== "shipped" &&
+          o.status !== "delivered" &&
+          o.status !== "packed" &&
+          (o.status === "new" || o.status === "on_hold" || o.status === "pending_bump" || !o.is_confirmed || o.review_required)
       );
 
       const confirmedOrders = active.filter((o) => o.is_confirmed && !o.is_fulfilled);

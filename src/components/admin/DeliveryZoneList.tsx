@@ -76,6 +76,8 @@ export const DeliveryZoneList = () => {
   }
 
   const statusBadge = (o: ZoneOrder) => {
+    if (["shipped", "delivered", "packed"].includes(o.status))
+      return <Badge variant="outline" className="text-emerald-600 border-emerald-300 text-[10px]">Confirmed</Badge>;
     if (o.review_required || o.status === "on_hold")
       return <Badge variant="outline" className="text-amber-600 border-amber-300 text-[10px]">Review</Badge>;
     if (o.is_confirmed)
