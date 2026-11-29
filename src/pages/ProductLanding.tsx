@@ -10,7 +10,7 @@ import { useMemo, useEffect, useState, lazy, Suspense, useRef } from "react";
 import logoSrc from "@/assets/logo.png";
 import { useSiteBranding } from "@/hooks/useSiteBranding";
 import { useParams, useNavigate } from "react-router-dom";
-import { useProducts, useStorefrontProducts } from "@/hooks/useProducts";
+import { useLandingProduct, useProducts, useStorefrontProducts } from "@/hooks/useProducts";
 import { useLandingPage } from "@/contexts/LandingPageContext";
 import { useLandingConfig } from "@/hooks/useLandingConfig";
 import { useGlobalUpsellsEnabled, resolveUpsellEnabled, isLandingOfferAllowed } from "@/hooks/useUpsellsEnabled";
@@ -72,17 +72,18 @@ const KeratinMaskLanding = lazyWithRetry(() => import('@/components/landing/Kera
 
 const ProductLanding = () => {
   const { slug } = useParams();
-  const { data: products = [], isLoading, isFetching, isPlaceholderData } = useProducts();
   const { landingSlug } = useLandingPage();
 
-  const product = useMemo(() => {
-    if (!slug || products.length === 0) return null;
+  const lookup = useMemo(() => {
+    if (!slug) return {};
     const kerave = keraveBySlug(slug);
-    if (kerave) return products.find((p) => p.id === kerave.productId) ?? null;
+    if (kerave) return { id: kerave.productId };
     const dr = drBySlug(slug);
-    if (dr?.productId) return products.find((p) => p.id === dr.productId) ?? null;
-    return products.find((p) => p.handle === (slug === 'mini-camera' ? CAMERA_HANDLE : slug) || p.id === slug) ?? null;
-  }, [slug, products]);
+    if (dr?.productId) return { id: dr.productId };
+    return { handle: slug === 'mini-camera' ? CAMERA_HANDLE : slug, slug };
+  }, [slug]);
+
+  const { data: product, isLoading, isFetching, isPlaceholderData } = useLandingProduct(lookup);
 
   const { data: landingConfig, isLoading: configLoading } = useLandingConfig(
     product?.handle || slug
@@ -217,21 +218,28 @@ const GenericLanding = ({
 
   const { logoUrl: siteLogo, siteName } = useSiteBranding();
   const navigate = useNavigate();
-  const { data: storefrontProducts = [] } = useStorefrontProducts();
-  const { data: catalogProducts = [] } = useProducts();
   const { data: globalUpsellsEnabled } = useGlobalUpsellsEnabled();
 
   // Per-product single-item offer (shown right after phone submit)
   // Per-product single-item offer. SKU 002 (camera) has none: its funnel ends at
   // the address step — the GPS-tracker (0011) offer was removed on request.
   const kCfg = useMemo(() => resolveKeratinConfig(keratinConfig, keraveEntry?.defaults), [keratinConfig, keraveEntry]);
+  const needsKeratinCatalog = !!(keratinPresentation && kCfg.upsell.enabled && kCfg.upsell.product_id);
+  const staticSingleOffer = !keratinPresentation ? getSingleUpsellOffer(product.sku) : null;
+  const giftOffer = getFreeGiftOffer(product.sku);
+  const needsMultiUpsell =
+    !staticSingleOffer && !needsKeratinCatalog && resolveUpsellEnabled(globalUpsellsEnabled, upsellOverride, cameraPresentation || keratinPresentation || satoriPresentation || woodPresentation);
+  const needsCatalog = needsKeratinCatalog || !!staticSingleOffer || !!giftOffer || needsMultiUpsell;
+  const { data: storefrontProducts = [] } = useStorefrontProducts({ enabled: needsCatalog });
+  const { data: catalogProducts = [] } = useProducts({ enabled: needsCatalog });
+
   const keratinUpsellProduct = useMemo(
     () => (keratinPresentation && kCfg.upsell.enabled && kCfg.upsell.product_id ? catalogProducts.find((p) => p.id === kCfg.upsell.product_id && p.id !== product.id) ?? null : null),
     [keratinPresentation, kCfg, catalogProducts, product.id]
   );
   const singleOffer = keratinPresentation
     ? (keratinUpsellProduct ? { offerSku: String(keratinUpsellProduct.sku ?? keratinUpsellProduct.id), offerPrice: kCfg.upsell.price, compareAtPrice: kCfg.upsell.compare_at, timerSeconds: 180, headline: kCfg.upsell.headline, subline: kCfg.upsell.subline, bullets: ['იგივე მიტანა — დამატებითი გადასახადის გარეშე', 'იხდი კურიერთან მიღებისას'] } : null)
-    : getSingleUpsellOffer(product.sku);
+    : staticSingleOffer;
 
   const singleOfferProduct = useMemo(
     () => (keratinPresentation ? keratinUpsellProduct : singleOffer ? storefrontProducts.find((p) => String(p.sku) === singleOffer.offerSku) ?? null : null),
@@ -240,7 +248,6 @@ const GenericLanding = ({
   const singleOfferActive = !!singleOffer && isLandingOfferAllowed(product.id, singleOfferProduct?.id);
 
   // Pre-selected free gift for every order of this SKU
-  const giftOffer = getFreeGiftOffer(product.sku);
   const giftProduct = useMemo(
     () => {
       if (!giftOffer) return null;

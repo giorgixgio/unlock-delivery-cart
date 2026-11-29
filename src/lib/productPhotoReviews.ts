@@ -36,10 +36,20 @@ export async function compressReviewPhoto(file: File): Promise<Blob> {
   } finally { bitmap.close(); }
 }
 export async function signReviewPhotos(paths: string[]) {
-  if (!paths.length) return new Map<string,string>();
-  const { data,error } = await supabase.storage.from(REVIEW_BUCKET).createSignedUrls([...new Set(paths)],3600);
-  if (error) throw error;
-  return new Map((data ?? []).flatMap(row=>row.path && row.signedUrl ? [[row.path,row.signedUrl] as const] : []));
+  const unique = [...new Set(paths.filter(Boolean))];
+  if (!unique.length) return new Map<string,string>();
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const { data, error } = await supabase.storage.from(REVIEW_BUCKET).createSignedUrls(unique, 3600);
+      if (!error && data) {
+        return new Map(data.flatMap(row => row.path && row.signedUrl ? [[row.path, row.signedUrl] as const] : []));
+      }
+    } catch {
+      // Retry once below, then degrade gracefully so text reviews still render.
+    }
+    if (attempt === 0) await new Promise((r) => setTimeout(r, 400));
+  }
+  return new Map<string,string>();
 }
 export async function fetchProductPhotoReviews(productId: string): Promise<PhotoReview[]> {
   const { data,error } = await supabase.rpc('product_photo_review_feed',{p_product_id:productId});

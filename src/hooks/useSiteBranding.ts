@@ -3,6 +3,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { getSiteConfig, SiteConfig } from "@/config/siteConfig";
 
 const LOGO_CACHE_KEY = "site-logo-urls-v1";
+const LOGO_MEMORY_TTL = 5 * 60 * 1000;
+let sharedLogoPromise: Promise<Record<string, string> | null> | null = null;
+let sharedLogoResult: { map: Record<string, string>; fetchedAt: number } | null = null;
 
 export async function fetchLogoUrls(): Promise<Record<string, string> | null> {
   try {
@@ -25,6 +28,20 @@ export async function fetchLogoUrls(): Promise<Record<string, string> | null> {
   } catch {
     return null;
   }
+}
+
+function getSharedLogoUrls(): Promise<Record<string, string> | null> {
+  if (sharedLogoResult && Date.now() - sharedLogoResult.fetchedAt < LOGO_MEMORY_TTL) {
+    return Promise.resolve(sharedLogoResult.map);
+  }
+  if (!sharedLogoPromise) {
+    sharedLogoPromise = fetchLogoUrls().then((map) => {
+      if (map) sharedLogoResult = { map, fetchedAt: Date.now() };
+      sharedLogoPromise = null;
+      return map;
+    });
+  }
+  return sharedLogoPromise;
 }
 
 function readLogoCache(): Record<string, string> {
@@ -75,7 +92,7 @@ export function useSiteBranding(): SiteConfig {
 
   useEffect(() => {
     let alive = true;
-    fetchLogoUrls().then((map) => {
+    getSharedLogoUrls().then((map) => {
       // Keep the cached logo rendered when the backend request was unsuccessful.
       if (alive && map) setLogoUrl(map[base.logoSettingKey] || null);
     });

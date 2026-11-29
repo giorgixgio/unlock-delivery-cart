@@ -8,6 +8,8 @@ import { getSiteWarehouse } from "@/config/siteConfig";
 const CACHE_KEY = "bigmart-products-v11";
 const CACHE_TTL = 10 * 60 * 1000; // 10 minutes
 const PRODUCT_FETCH_RETRIES = 3;
+const PRODUCT_SELECT_COLS =
+  "id,title,handle,description,vendor,sku,price,compare_at_price,image,images,category,tags,available,bin_location,is_verified,is_priority_impulse,warehouse";
 
 const wait = (milliseconds: number) =>
   new Promise<void>((resolve) => window.setTimeout(resolve, milliseconds));
@@ -146,7 +148,7 @@ async function fetchAllProducts(skipCache = false): Promise<Product[]> {
       while (true) {
         const { data, error } = await supabase
           .from("products")
-          .select("id,title,handle,description,vendor,sku,price,compare_at_price,image,images,category,tags,available,bin_location,is_verified,is_priority_impulse,warehouse")
+          .select(PRODUCT_SELECT_COLS)
           .order("title")
           .range(from, from + PAGE - 1);
         if (error) throw error;
@@ -198,11 +200,13 @@ async function fetchAllProducts(skipCache = false): Promise<Product[]> {
  * Returns products with stock overrides applied reactively.
  * When an admin toggles stock, ALL mounted components update instantly.
  */
-export function useProducts(options?: { fresh?: boolean }) {
+export function useProducts(options?: { fresh?: boolean; enabled?: boolean }) {
   const fresh = options?.fresh ?? false;
+  const enabled = options?.enabled ?? true;
   const { data: rawProducts, isLoading, isFetching, isPlaceholderData, error } = useQuery({
     queryKey: ["bigmart-products"],
     queryFn: () => fetchAllProducts(fresh),
+    enabled,
     staleTime: fresh ? 0 : 10 * 60 * 1000,
     refetchOnMount: fresh ? "always" : undefined,
     refetchOnReconnect: "always",
@@ -235,8 +239,8 @@ export function useProducts(options?: { fresh?: boolean }) {
  * warehouse of the visiting domain (trendmart.ge -> B, bigmart.ge -> A).
  * Admin surfaces keep using useProducts() to see everything.
  */
-export function useStorefrontProducts() {
-  const { data, isLoading, error } = useProducts();
+export function useStorefrontProducts(options?: { enabled?: boolean }) {
+  const { data, isLoading, error } = useProducts(options);
   const warehouse = getSiteWarehouse();
   const filtered = useMemo(
     () =>
@@ -246,4 +250,66 @@ export function useStorefrontProducts() {
     [data, warehouse]
   );
   return { data: filtered, isLoading, error };
+}
+
+function findCachedProduct(lookup: { id?: string | null; handle?: string | null; slug?: string | null }): Product | undefined {
+  const cached = readCache()?.data;
+  if (!cached) return undefined;
+  if (lookup.id) return cached.find((p) => p.id === lookup.id);
+  if (lookup.handle) return cached.find((p) => p.handle === lookup.handle || p.id === lookup.slug);
+  return undefined;
+}
+
+async function fetchSingleProduct(lookup: { id?: string | null; handle?: string | null; slug?: string | null }): Promise<Product | null> {
+  let lastError: unknown = null;
+  for (let attempt = 0; attempt < PRODUCT_FETCH_RETRIES; attempt++) {
+    try {
+      if (lookup.id) {
+        const { data, error } = await supabase.from("products").select(PRODUCT_SELECT_COLS).eq("id", lookup.id).maybeSingle();
+        if (error) throw error;
+        return data ? mapDbProduct(data as DbProduct) : null;
+      }
+      if (lookup.handle) {
+        const { data, error } = await supabase.from("products").select(PRODUCT_SELECT_COLS).eq("handle", lookup.handle).maybeSingle();
+        if (error) throw error;
+        if (data) return mapDbProduct(data as DbProduct);
+      }
+      if (lookup.slug) {
+        const { data, error } = await supabase.from("products").select(PRODUCT_SELECT_COLS).eq("id", lookup.slug).maybeSingle();
+        if (error) throw error;
+        return data ? mapDbProduct(data as DbProduct) : null;
+      }
+      return null;
+    } catch (error) {
+      lastError = error;
+      if (attempt + 1 < PRODUCT_FETCH_RETRIES) await wait(400 * (attempt + 1));
+    }
+  }
+  throw lastError instanceof Error ? lastError : new Error("Product unavailable");
+}
+
+/** Loads a single product for /p/:slug without downloading the full catalog. */
+export function useLandingProduct(lookup: { id?: string | null; handle?: string | null; slug?: string | null }) {
+  const enabled = Boolean(lookup.id || lookup.handle || lookup.slug);
+  const { data: rawProduct, isLoading, isFetching, isPlaceholderData, error } = useQuery({
+    queryKey: ["landing-product", lookup.id || "", lookup.handle || "", lookup.slug || ""],
+    queryFn: () => fetchSingleProduct(lookup),
+    enabled,
+    staleTime: 5 * 60 * 1000,
+    gcTime: 30 * 60 * 1000,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: "always",
+    retry: 2,
+    placeholderData: () => findCachedProduct(lookup),
+  });
+
+  const overrides = useSyncExternalStore(subscribeOverrides, getStockOverrides);
+  const data = useMemo(() => {
+    if (!rawProduct) return rawProduct ?? null;
+    return overrides[rawProduct.id] !== undefined
+      ? { ...rawProduct, available: overrides[rawProduct.id] }
+      : rawProduct;
+  }, [rawProduct, overrides]);
+
+  return { data, isLoading, isFetching, isPlaceholderData, error };
 }

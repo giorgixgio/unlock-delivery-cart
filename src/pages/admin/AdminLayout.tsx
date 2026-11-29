@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { canAccessPath, queueOnlyRedirect } from "@/lib/adminPermissions";
 import ToggleStore from "@/components/admin/ToggleStore";
 import DefaultStorePicker from "@/components/admin/DefaultStorePicker";
@@ -276,7 +276,7 @@ const AdminLayout = () => {
           ? <Navigate to={queueRedirect} replace />
           : role === "operator" && !callQueue.loaded && pathname.startsWith("/admin/orders")
             ? null
-            : <Outlet />}
+            : <Suspense fallback={<div className="p-8 text-sm text-muted-foreground">Loading...</div>}><Outlet /></Suspense>}
       </main>
       {isMobile && <AdminMobileNav visiblePaths={mobilePaths} />}
     </div>

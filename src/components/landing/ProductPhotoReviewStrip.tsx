@@ -31,7 +31,7 @@ function ReviewText({ text }: { text: string }) {
 }
 
 export default function ProductPhotoReviewStrip({ productId }: { productId: string }) {
-  const { data: reviews = [] } = useQuery({queryKey:['product-photo-reviews',productId],queryFn:()=>fetchProductPhotoReviews(productId),staleTime:10*60*1000,gcTime:30*60*1000,refetchOnWindowFocus:false,retry:1});
+  const { data: reviews = [] } = useQuery({queryKey:['product-photo-reviews',productId],queryFn:()=>fetchProductPhotoReviews(productId),staleTime:10*60*1000,gcTime:30*60*1000,refetchOnWindowFocus:false,refetchOnReconnect:true,retry:3,retryDelay:(attempt)=>Math.min(800*2**attempt,4000)});
   const [lightbox,setLightbox] = useState<{photos:string[];index:number;name:string} | null>(null);
   const [touchStart,setTouchStart] = useState<number | null>(null);
   if (!reviews.length) return null;

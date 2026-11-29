@@ -108,7 +108,7 @@ const SkeletonGrid = () => (
 const SoftCheckoutSheet = ({ open, onClose, onProceed, source }: SoftCheckoutSheetProps) => {
   const { total, isUnlocked, remaining, itemCount, items, threshold } = useCart();
   const { lastAddedProduct } = useCheckoutGate();
-  const { data: products = [], isLoading } = useProducts();
+  const { data: products = [], isLoading } = useProducts({ enabled: open });
   const { openCart } = useCartOverlay();
   const cartIconRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);

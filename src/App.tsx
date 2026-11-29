@@ -20,54 +20,54 @@ import Cart from "./pages/Cart";
 import OrderSuccess from "./pages/OrderSuccess";
 import StickyCartHUD from "./components/StickyCartHUD";
 import NotFound from "./pages/NotFound";
-import AdminLogin from "./pages/admin/AdminLogin";
-import AdminLayout from "./pages/admin/AdminLayout";
-import AdminOrders from "./pages/admin/AdminOrders";
-import AdminOrderDetail from "./pages/admin/AdminOrderDetail";
-import AdminSettings from "./pages/admin/AdminSettings";
-import AdminShipping from "./pages/admin/AdminShipping";
-import AdminProducts from "./pages/admin/AdminProducts";
-import AdminSystemEvents from "./pages/admin/AdminSystemEvents";
-import CourierExportSettings from "./pages/admin/CourierExportSettings";
-import AdminDashboard from "./pages/admin/AdminDashboard";
-import AdminBatches from "./pages/admin/AdminBatches";
-import AdminBatchDetail from "./pages/admin/AdminBatchDetail";
+const AdminLogin = lazy(() => import("./pages/admin/AdminLogin"));
+const AdminLayout = lazy(() => import("./pages/admin/AdminLayout"));
+const AdminOrders = lazy(() => import("./pages/admin/AdminOrders"));
+const AdminOrderDetail = lazy(() => import("./pages/admin/AdminOrderDetail"));
+const AdminSettings = lazy(() => import("./pages/admin/AdminSettings"));
+const AdminShipping = lazy(() => import("./pages/admin/AdminShipping"));
+const AdminProducts = lazy(() => import("./pages/admin/AdminProducts"));
+const AdminSystemEvents = lazy(() => import("./pages/admin/AdminSystemEvents"));
+const CourierExportSettings = lazy(() => import("./pages/admin/CourierExportSettings"));
+const AdminDashboard = lazy(() => import("./pages/admin/AdminDashboard"));
+const AdminBatches = lazy(() => import("./pages/admin/AdminBatches"));
+const AdminBatchDetail = lazy(() => import("./pages/admin/AdminBatchDetail"));
 import Shop from "./pages/Shop";
 import ProductLanding from "./pages/ProductLanding";
 import BundleLanding from "./pages/BundleLanding";
-import AdminLandingPages from "./pages/admin/AdminLandingPages";
-import AdminProductsImport from "./pages/admin/AdminProductsImport";
-import AdminPackingList from "./pages/admin/AdminPackingList";
-import AdminOperatorStats from "./pages/admin/AdminOperatorStats";
-import AdminPackingWaves from "./pages/admin/AdminPackingWaves";
-import AdminPackingWaveDetail from "./pages/admin/AdminPackingWaveDetail";
-import AdminPackingRun from "./pages/admin/AdminPackingRun";
-import AdminStockoutDemand from "./pages/admin/AdminStockoutDemand";
-import AdminCourierImport from "./pages/admin/AdminCourierImport";
-import AdminCourierReturnMatching from "./pages/admin/AdminCourierReturnMatching";
-import AdminCourierAnalytics from "./pages/admin/AdminCourierAnalytics";
-import AdminCourierImportMapping from "./pages/admin/AdminCourierImportMapping";
-import AdminPacking from "./pages/admin/AdminPacking";
-import AdminCourierLabels from "./pages/admin/AdminCourierLabels";
-import AdminCityQA from "./pages/admin/AdminCityQA";
-import AdminBinLocations from "./pages/admin/AdminBinLocations";
-import AdminProductScan from "./pages/admin/AdminProductScan";
-import AdminPhotoReview from "./pages/admin/AdminPhotoReview";
-import AdminScanHistory from "./pages/admin/AdminScanHistory";
-import AdminLiveScans from "./pages/admin/AdminLiveScans";
-import AdminUnidentifiedItems from "./pages/admin/AdminUnidentifiedItems";
-import AdminInventoryAudit from "./pages/admin/AdminInventoryAudit";
-import AdminSkuHealth from "./pages/admin/AdminSkuHealth";
-import AdminWholesaleOrders from "./pages/admin/AdminWholesaleOrders";
-import AdminWholesaleCustoms from "./pages/admin/AdminWholesaleCustoms";
-import AdminFastInventoryCheck from "./pages/admin/AdminFastInventoryCheck";
-import AdminCourierStats from "./pages/admin/AdminCourierStats";
-import AdminCourierToday from "./pages/admin/AdminCourierToday";
-import AdminCourierAlerts from "./pages/admin/AdminCourierAlerts";
-import AdminCourierStatuses from "./pages/admin/AdminCourierStatuses";
-import AdminCourierRestock from "./pages/admin/AdminCourierRestock";
-import AdminTestSku from "./pages/admin/AdminTestSku";
-import AdminReviews from './pages/admin/AdminReviews';
+const AdminLandingPages = lazy(() => import("./pages/admin/AdminLandingPages"));
+const AdminProductsImport = lazy(() => import("./pages/admin/AdminProductsImport"));
+const AdminPackingList = lazy(() => import("./pages/admin/AdminPackingList"));
+const AdminOperatorStats = lazy(() => import("./pages/admin/AdminOperatorStats"));
+const AdminPackingWaves = lazy(() => import("./pages/admin/AdminPackingWaves"));
+const AdminPackingWaveDetail = lazy(() => import("./pages/admin/AdminPackingWaveDetail"));
+const AdminPackingRun = lazy(() => import("./pages/admin/AdminPackingRun"));
+const AdminStockoutDemand = lazy(() => import("./pages/admin/AdminStockoutDemand"));
+const AdminCourierImport = lazy(() => import("./pages/admin/AdminCourierImport"));
+const AdminCourierReturnMatching = lazy(() => import("./pages/admin/AdminCourierReturnMatching"));
+const AdminCourierAnalytics = lazy(() => import("./pages/admin/AdminCourierAnalytics"));
+const AdminCourierImportMapping = lazy(() => import("./pages/admin/AdminCourierImportMapping"));
+const AdminPacking = lazy(() => import("./pages/admin/AdminPacking"));
+const AdminCourierLabels = lazy(() => import("./pages/admin/AdminCourierLabels"));
+const AdminCityQA = lazy(() => import("./pages/admin/AdminCityQA"));
+const AdminBinLocations = lazy(() => import("./pages/admin/AdminBinLocations"));
+const AdminProductScan = lazy(() => import("./pages/admin/AdminProductScan"));
+const AdminPhotoReview = lazy(() => import("./pages/admin/AdminPhotoReview"));
+const AdminScanHistory = lazy(() => import("./pages/admin/AdminScanHistory"));
+const AdminLiveScans = lazy(() => import("./pages/admin/AdminLiveScans"));
+const AdminUnidentifiedItems = lazy(() => import("./pages/admin/AdminUnidentifiedItems"));
+const AdminInventoryAudit = lazy(() => import("./pages/admin/AdminInventoryAudit"));
+const AdminSkuHealth = lazy(() => import("./pages/admin/AdminSkuHealth"));
+const AdminWholesaleOrders = lazy(() => import("./pages/admin/AdminWholesaleOrders"));
+const AdminWholesaleCustoms = lazy(() => import("./pages/admin/AdminWholesaleCustoms"));
+const AdminFastInventoryCheck = lazy(() => import("./pages/admin/AdminFastInventoryCheck"));
+const AdminCourierStats = lazy(() => import("./pages/admin/AdminCourierStats"));
+const AdminCourierToday = lazy(() => import("./pages/admin/AdminCourierToday"));
+const AdminCourierAlerts = lazy(() => import("./pages/admin/AdminCourierAlerts"));
+const AdminCourierStatuses = lazy(() => import("./pages/admin/AdminCourierStatuses"));
+const AdminCourierRestock = lazy(() => import("./pages/admin/AdminCourierRestock"));
+const AdminTestSku = lazy(() => import("./pages/admin/AdminTestSku"));
+const AdminReviews = lazy(() => import('./pages/admin/AdminReviews'));
 const AdminCallQueue = lazy(() => import('./pages/admin/AdminCallQueue'));
 const AdminIssues = lazy(() => import('./pages/admin/AdminIssues'));
 const AdminImportCalculator = lazy(() => import('./pages/admin/AdminImportCalculator'));
@@ -219,14 +219,16 @@ const App = () => (
                       />
                       <Route path="*" element={<Navigate to="/accountant" replace />} />
                     </Route>
-                    <Route path="/admin/packing-list" element={<AdminGuard><AdminPackingList /></AdminGuard>} />
-                    <Route path="/admin/login" element={<AdminLoginGuard />} />
+                    <Route path="/admin/packing-list" element={<AdminGuard><Suspense fallback={<div className="min-h-screen flex items-center justify-center">Loading...</div>}><AdminPackingList /></Suspense></AdminGuard>} />
+                    <Route path="/admin/login" element={<Suspense fallback={<div className="min-h-screen flex items-center justify-center">Loading...</div>}><AdminLoginGuard /></Suspense>} />
                     <Route
                       path="/admin"
                       element={
                         <AdminGuard>
                           <StoreProvider>
-                            <AdminLayout />
+                            <Suspense fallback={<div className="min-h-screen flex items-center justify-center">Loading...</div>}>
+                              <AdminLayout />
+                            </Suspense>
                           </StoreProvider>
                         </AdminGuard>
                       }

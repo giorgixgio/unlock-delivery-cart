@@ -68,7 +68,7 @@ const AddressFormModal = ({
   onPhoneChange,
 }: AddressFormModalProps) => {
   const [form, setForm] = useState({ region: "", address: "" });
-  const { cities, loading: citiesLoading, error: citiesError } = useOnwayCities();
+  const { cities, loading: citiesLoading, error: citiesError } = useOnwayCities(open);
   const [selectedCityId, setSelectedCityId] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
