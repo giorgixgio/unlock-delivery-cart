@@ -1,3 +1,9 @@
+# Roadmap — Product photo reviews
+- [x] Extend existing reviews safely with separate manually managed product reviews and private compressed photos; existing 79 reviews untouched.
+- [x] Add product-row review counts and mobile-friendly add/edit/hide/delete/reorder management.
+- [x] Add a separate ten-minute cached review strip after shared landing trust rows, with expandable text and photo lightbox; fixed reviews, checkout and sticky logic unchanged.
+- [x] Eighteen tests pass, including isolated PostgreSQL access/limits/reorder and legacy storage policy regression. Temporary signed-in administrator verified two-photo upload resized to 1200px, editing, reorder, real public readback, lightbox, hiding all reviews and deletion at mobile/desktop sizes; no runtime errors or new overflow. Temporary reviews/photos removed, build clean; no import built.
+
 # Roadmap — Landing reassurance wording
 - [x] Replace the inspection placeholder with ხარისხის გარანტია, remove the added returns links and inspection FAQ, and explain cash/card-terminal payment to the courier upon arrival; checkout and sticky visibility unchanged.
 - [x] Verified the expanded payment answer and removed items on the mobile keratin-mask page; four policy tests pass, no browser errors, preview build clean.

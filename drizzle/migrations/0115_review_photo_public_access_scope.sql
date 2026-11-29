@@ -1,0 +1,2 @@
+ALTER POLICY review_photos_read ON storage.objects TO authenticated USING (CASE WHEN bucket_id='review-photos' THEN public.is_active_admin(auth.uid()) ELSE false END);
+ALTER POLICY review_photos_insert ON storage.objects WITH CHECK (CASE WHEN bucket_id='review-photos' THEN public.review_photo_upload_allowed(name) ELSE false END);

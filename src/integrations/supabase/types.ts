@@ -2807,13 +2807,20 @@ export type Database = {
         Row: {
           city: string
           created_at: string
+          created_by: string | null
           customer_display_name: string
           id: string
+          is_visible: boolean
           order_id: string | null
           photo_urls: Json
           product_id: string | null
           product_sku: string
           rating: number
+          review_channel:
+            | Database["public"]["Enums"]["product_review_channel"]
+            | null
+          review_date: string
+          sort_order: number
           source: string
           status: string
           text: string
@@ -2821,13 +2828,20 @@ export type Database = {
         Insert: {
           city?: string
           created_at?: string
+          created_by?: string | null
           customer_display_name: string
           id?: string
+          is_visible?: boolean
           order_id?: string | null
           photo_urls?: Json
           product_id?: string | null
           product_sku: string
           rating: number
+          review_channel?:
+            | Database["public"]["Enums"]["product_review_channel"]
+            | null
+          review_date?: string
+          sort_order?: number
           source: string
           status?: string
           text?: string
@@ -2835,13 +2849,20 @@ export type Database = {
         Update: {
           city?: string
           created_at?: string
+          created_by?: string | null
           customer_display_name?: string
           id?: string
+          is_visible?: boolean
           order_id?: string | null
           photo_urls?: Json
           product_id?: string | null
           product_sku?: string
           rating?: number
+          review_channel?:
+            | Database["public"]["Enums"]["product_review_channel"]
+            | null
+          review_date?: string
+          sort_order?: number
           source?: string
           status?: string
           text?: string
@@ -2852,6 +2873,13 @@ export type Database = {
             columns: ["order_id"]
             isOneToOne: false
             referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "product_reviews_product_fk"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
             referencedColumns: ["id"]
           },
         ]
@@ -4311,6 +4339,7 @@ export type Database = {
         }
         Returns: string
       }
+      can_manage_product_photo_reviews: { Args: never; Returns: boolean }
       complete_packing_wave: {
         Args: { actor: string; p_force: boolean; p_wave_id: string }
         Returns: {
@@ -4494,6 +4523,17 @@ export type Database = {
         Args: { p_product_id?: string; p_sku: string }
         Returns: Json
       }
+      product_photo_review_counts: {
+        Args: never
+        Returns: {
+          product_id: string
+          review_count: number
+        }[]
+      }
+      product_photo_review_feed: {
+        Args: { p_product_id: string }
+        Returns: Json
+      }
       product_review_feed: {
         Args: { p_preview?: boolean; p_product_id?: string; p_sku: string }
         Returns: Json
@@ -4519,6 +4559,10 @@ export type Database = {
           deduped: boolean
           id: string
         }[]
+      }
+      reorder_product_photo_reviews: {
+        Args: { p_ids: string[]; p_product_id: string }
+        Returns: undefined
       }
       review_photo_upload_allowed: {
         Args: { p_path: string }
@@ -4736,7 +4780,15 @@ export type Database = {
       }
     }
     Enums: {
-      [_ in never]: never
+      product_review_channel:
+        | "facebook"
+        | "instagram"
+        | "tiktok"
+        | "whatsapp"
+        | "phone_call"
+        | "sms"
+        | "website"
+        | "other"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -4863,6 +4915,17 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      product_review_channel: [
+        "facebook",
+        "instagram",
+        "tiktok",
+        "whatsapp",
+        "phone_call",
+        "sms",
+        "website",
+        "other",
+      ],
+    },
   },
 } as const

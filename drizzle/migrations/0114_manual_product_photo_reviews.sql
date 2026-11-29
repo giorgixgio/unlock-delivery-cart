@@ -1,0 +1,42 @@
+CREATE TYPE public.product_review_channel AS ENUM ('facebook','instagram','tiktok','whatsapp','phone_call','sms','website','other');
+ALTER TABLE public.product_reviews ADD COLUMN review_channel public.product_review_channel, ADD COLUMN review_date date NOT NULL DEFAULT CURRENT_DATE, ADD COLUMN is_visible boolean NOT NULL DEFAULT true, ADD COLUMN sort_order integer NOT NULL DEFAULT 0, ADD COLUMN created_by uuid DEFAULT auth.uid();
+ALTER TABLE public.product_reviews ADD CONSTRAINT product_reviews_product_fk FOREIGN KEY (product_id) REFERENCES public.products(id) NOT VALID;
+CREATE OR REPLACE FUNCTION public.can_manage_product_photo_reviews() RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public AS $$ SELECT EXISTS(SELECT 1 FROM public.admin_users WHERE lower(email)=lower(auth.jwt()->>'email') AND is_active=true AND role='admin'); $$;
+REVOKE ALL ON FUNCTION public.can_manage_product_photo_reviews() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.can_manage_product_photo_reviews() TO anon, authenticated, service_role;
+GRANT SELECT,INSERT,UPDATE,DELETE ON public.product_reviews TO authenticated;
+GRANT ALL ON public.product_reviews TO service_role;
+GRANT SELECT (id,product_id,product_sku,customer_display_name,city,rating,text,photo_urls,source,status,created_at,review_channel,review_date,is_visible,sort_order) ON public.product_reviews TO anon;
+CREATE POLICY manual_reviews_admin ON public.product_reviews FOR ALL TO authenticated USING (review_channel IS NOT NULL AND public.can_manage_product_photo_reviews()) WITH CHECK (review_channel IS NOT NULL AND public.can_manage_product_photo_reviews());
+CREATE POLICY manual_reviews_visible ON public.product_reviews FOR SELECT TO anon,authenticated USING (review_channel IS NOT NULL AND is_visible);
+CREATE POLICY manual_reviews_read_guard ON public.product_reviews AS RESTRICTIVE FOR SELECT TO anon,authenticated USING (review_channel IS NULL OR is_visible OR public.can_manage_product_photo_reviews());
+CREATE POLICY manual_reviews_insert_guard ON public.product_reviews AS RESTRICTIVE FOR INSERT TO authenticated WITH CHECK (review_channel IS NULL OR public.can_manage_product_photo_reviews());
+CREATE POLICY manual_reviews_update_guard ON public.product_reviews AS RESTRICTIVE FOR UPDATE TO authenticated USING (review_channel IS NULL OR public.can_manage_product_photo_reviews()) WITH CHECK (review_channel IS NULL OR public.can_manage_product_photo_reviews());
+CREATE POLICY manual_reviews_delete_guard ON public.product_reviews AS RESTRICTIVE FOR DELETE TO authenticated USING (review_channel IS NULL OR public.can_manage_product_photo_reviews());
+CREATE OR REPLACE FUNCTION public.validate_manual_product_review() RETURNS trigger LANGUAGE plpgsql SET search_path=public AS $$ BEGIN
+ IF TG_OP='UPDATE' AND OLD.review_channel IS NOT NULL AND NEW.review_channel IS NULL THEN RAISE EXCEPTION 'Manual review channel is required'; END IF;
+ IF NEW.review_channel IS NOT NULL THEN
+  IF NEW.product_id IS NULL OR length(trim(NEW.customer_display_name)) NOT BETWEEN 1 AND 100 OR length(NEW.city)>100 OR length(NEW.text)>5000 THEN RAISE EXCEPTION 'Invalid product review fields'; END IF;
+  IF jsonb_typeof(NEW.photo_urls)<>'array' OR jsonb_array_length(NEW.photo_urls)>5 THEN RAISE EXCEPTION 'A review allows 0 to 5 photos'; END IF;
+  IF EXISTS(SELECT 1 FROM jsonb_array_elements_text(NEW.photo_urls) p WHERE p NOT LIKE NEW.product_id || '/%.webp' OR p LIKE '%..%') THEN RAISE EXCEPTION 'Invalid review photo path'; END IF;
+  NEW.source := 'manual_import'; NEW.status := 'pending';
+ END IF;
+ RETURN NEW; END; $$;
+CREATE TRIGGER validate_manual_product_review BEFORE INSERT OR UPDATE ON public.product_reviews FOR EACH ROW EXECUTE FUNCTION public.validate_manual_product_review();
+CREATE INDEX product_manual_reviews_feed_idx ON public.product_reviews(product_id,is_visible,sort_order,review_date DESC) WHERE review_channel IS NOT NULL;
+CREATE OR REPLACE FUNCTION public.product_photo_review_feed(p_product_id text) RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public AS $$ SELECT coalesce(jsonb_agg(jsonb_build_object('id',id,'customer_name',customer_display_name,'city',city,'rating',rating,'review_text',text,'photo_urls',photo_urls,'source',review_channel,'review_date',review_date,'sort_order',sort_order) ORDER BY (jsonb_array_length(photo_urls)>0) DESC,sort_order,review_date DESC,id),'[]'::jsonb) FROM public.product_reviews WHERE product_id=p_product_id AND review_channel IS NOT NULL AND is_visible; $$;
+REVOKE ALL ON FUNCTION public.product_photo_review_feed(text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.product_photo_review_feed(text) TO anon,authenticated,service_role;
+CREATE OR REPLACE FUNCTION public.product_photo_review_counts() RETURNS TABLE(product_id text,review_count bigint) LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public AS $$ SELECT product_id,count(*) FROM public.product_reviews WHERE review_channel IS NOT NULL AND public.can_manage_product_photo_reviews() GROUP BY product_id; $$;
+REVOKE ALL ON FUNCTION public.product_photo_review_counts() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.product_photo_review_counts() TO authenticated,service_role;
+CREATE OR REPLACE FUNCTION public.reorder_product_photo_reviews(p_product_id text,p_ids uuid[]) RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$ BEGIN
+ IF NOT public.can_manage_product_photo_reviews() THEN RAISE EXCEPTION 'Admin access required'; END IF;
+ IF cardinality(p_ids) <> (SELECT count(*) FROM public.product_reviews WHERE product_id=p_product_id AND review_channel IS NOT NULL) OR (SELECT count(DISTINCT x) FROM unnest(p_ids) x)<>cardinality(p_ids) OR EXISTS(SELECT 1 FROM unnest(p_ids) x WHERE NOT EXISTS(SELECT 1 FROM public.product_reviews r WHERE r.id=x AND r.product_id=p_product_id AND r.review_channel IS NOT NULL)) THEN RAISE EXCEPTION 'Review list changed; reload and retry'; END IF;
+ UPDATE public.product_reviews r SET sort_order=u.ordinality::integer FROM unnest(p_ids) WITH ORDINALITY u(id,ordinality) WHERE r.id=u.id;
+ END; $$;
+REVOKE ALL ON FUNCTION public.reorder_product_photo_reviews(text,uuid[]) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.reorder_product_photo_reviews(text,uuid[]) TO authenticated,service_role;
+CREATE POLICY product_review_photo_admin ON storage.objects FOR ALL TO authenticated USING (bucket_id='product-review-photos' AND public.can_manage_product_photo_reviews()) WITH CHECK (bucket_id='product-review-photos' AND public.can_manage_product_photo_reviews());
+CREATE POLICY product_review_photo_visible ON storage.objects FOR SELECT TO anon,authenticated USING (bucket_id='product-review-photos' AND EXISTS(SELECT 1 FROM public.product_reviews r WHERE r.review_channel IS NOT NULL AND r.is_visible AND r.photo_urls ? name));
+COMMENT ON COLUMN public.product_reviews.review_channel IS 'Non-null identifies owner-entered product photo reviews, separate from legacy camera/store reviews; stable product FK and channel support future imports.';

@@ -799,6 +799,20 @@
       "when": 1795907945506,
       "tag": "0113_product_delivered_order_count_fast_candidates",
       "breakpoints": true
+    },
+    {
+      "idx": 114,
+      "version": "7",
+      "when": 1795967436683,
+      "tag": "0114_manual_product_photo_reviews",
+      "breakpoints": true
+    },
+    {
+      "idx": 115,
+      "version": "7",
+      "when": 1795967756746,
+      "tag": "0115_review_photo_public_access_scope",
+      "breakpoints": true
     }
   ]
 }

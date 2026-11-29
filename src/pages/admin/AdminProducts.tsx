@@ -1,5 +1,5 @@
 import SmsNameEditor from "@/components/admin/SmsNameEditor";
-import { useState, useMemo, useCallback, useEffect } from "react";
+import { useState, useMemo, useCallback, useEffect, lazy, Suspense } from "react";
 import { useQueryClient, useQuery } from "@tanstack/react-query";
 import { useProducts } from "@/hooks/useProducts";
 import { setStockOverride, getStockOverrides } from "@/lib/stockOverrideStore";
@@ -11,7 +11,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import {
-  Search, Loader2, Package, Upload, Download, Check, X, Pencil, AlertTriangle, ImageIcon, Link2, RefreshCw, ArrowRight, Images, Plus, Zap, Info, ArrowDown, Lock, Eye,
+  Search, Loader2, Package, Upload, Download, Check, X, Pencil, AlertTriangle, ImageIcon, Link2, RefreshCw, ArrowRight, Images, Plus, Zap, Info, ArrowDown, Lock, Eye, Star,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import * as XLSX from "xlsx";
@@ -26,6 +26,7 @@ import { useStore } from "@/contexts/StoreContext";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useCourierDataset } from "@/hooks/useCourierDataset";
 import { recoveryBySku, type SkuRecovery, type RecoveryBucket } from "@/lib/courierRecovery";
+const ProductReviewManager = lazy(() => import('@/components/admin/ProductReviewManager'));
 
 interface VariantRow {
   productId: string;
@@ -232,6 +233,12 @@ const AdminProducts = () => {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const { role } = useAdminAuth();
+  const [reviewProduct, setReviewProduct] = useState<VariantRow | null>(null);
+  const { data: reviewCounts = [] } = useQuery({
+    queryKey: ['product-photo-review-counts'], enabled: role === 'admin', staleTime: 60_000,
+    queryFn: async () => { const { data, error } = await supabase.rpc('product_photo_review_counts'); if (error) throw error; return data ?? []; },
+  });
+  const reviewCountMap = useMemo(() => new Map(reviewCounts.map(row => [row.product_id, row.review_count])), [reviewCounts]);
   const { activeStore } = useStore();
   const isWarehouse = role === "warehouse";
   const [search, setSearch] = useState("");
@@ -872,6 +879,7 @@ const AdminProducts = () => {
                     </div>
                   )}
                   <SmsNameEditor productId={row.productId} />
+                  {role === 'admin' && <Button variant="ghost" size="sm" className="mt-1 gap-1.5 h-9" title="Product reviews" aria-label={`Reviews ${row.sku}`} onClick={() => setReviewProduct(row)}><Star className="w-4 h-4"/><span className="text-xs font-bold">{reviewCountMap.get(row.productId) ?? 0}</span></Button>}
                   {row.skuConflict && activeTab !== "conflicts" && (
                     <Badge variant="destructive" className="mt-1 text-[10px] gap-1">
                       <AlertTriangle className="w-3 h-3" /> SKU Conflict
@@ -1552,6 +1560,7 @@ const AdminProducts = () => {
 
 
       {/* SKU Reassignment Dialog */}
+      {reviewProduct && <Suspense fallback={<Loader2 className="animate-spin"/>}><ProductReviewManager key={reviewProduct.productId} product={reviewProduct} onClose={() => setReviewProduct(null)}/></Suspense>}
       <Dialog open={!!reassignSku} onOpenChange={(open) => { if (!open) setReassignSku(null); }}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
