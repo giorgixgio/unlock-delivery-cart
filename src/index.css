@@ -5,6 +5,10 @@
 @tailwind components;
 @tailwind utilities;
 
+.product-review-text-fade {
+  background: linear-gradient(to right, hsl(var(--card) / 0), hsl(var(--card)) 65%);
+}
+
 @layer base {
   :root {
     --background: 0 0% 97%;

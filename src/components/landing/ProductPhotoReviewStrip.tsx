@@ -1,13 +1,37 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Star, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { fetchProductPhotoReviews, reviewSummary } from '@/lib/productPhotoReviews';
 
+function ReviewText({ text }: { text: string }) {
+  const [expanded, setExpanded] = useState(false);
+  const [overflowing, setOverflowing] = useState(false);
+  const textRef = useRef<HTMLParagraphElement>(null);
+
+  useEffect(() => {
+    const element = textRef.current;
+    if (!element || expanded) return;
+    const measure = () => setOverflowing(element.scrollHeight > element.clientHeight + 1);
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    measure();
+    return () => observer.disconnect();
+  }, [text, expanded]);
+
+  return <div className="relative">
+    <p ref={textRef} className={`text-sm leading-relaxed break-words ${expanded ? '' : 'line-clamp-4'}`}>{text}</p>
+    {overflowing && (expanded
+      ? <Button variant="link" className="p-0 h-auto text-sm" aria-expanded={true} onClick={() => setExpanded(false)}>ნაკლები</Button>
+      : <div className="product-review-text-fade absolute bottom-0 right-0 flex w-3/5 justify-end items-end pl-8">
+          <Button variant="link" className="bg-card pl-1 pr-0 py-0 h-auto text-sm leading-relaxed" aria-expanded={false} onClick={() => setExpanded(true)}>მეტი</Button>
+        </div>)}
+  </div>;
+}
+
 export default function ProductPhotoReviewStrip({ productId }: { productId: string }) {
   const { data: reviews = [] } = useQuery({queryKey:['product-photo-reviews',productId],queryFn:()=>fetchProductPhotoReviews(productId),staleTime:10*60*1000,gcTime:30*60*1000,refetchOnWindowFocus:false,retry:1});
-  const [expanded,setExpanded] = useState<string[]>([]);
   const [lightbox,setLightbox] = useState<{photos:string[];index:number;name:string} | null>(null);
   const [touchStart,setTouchStart] = useState<number | null>(null);
   if (!reviews.length) return null;
@@ -23,7 +47,7 @@ export default function ProductPhotoReviewStrip({ productId }: { productId: stri
         <div className="p-3 space-y-1.5">
           <p className="font-bold text-sm break-words">{review.customer_name}{review.city && <span className="font-normal text-muted-foreground"> · {review.city}</span>}</p>
           <p aria-label={`${review.rating} / 5`} className="flex gap-0.5">{Array.from({length:5},(_,i)=><Star key={i} className={`w-4 h-4 ${i<review.rating?'fill-primary text-primary':'text-muted-foreground'}`}/>)}</p>
-          {review.review_text && <><p className={`text-sm leading-relaxed break-words ${expanded.includes(review.id)?'':'line-clamp-2'}`}>{review.review_text}</p><Button variant="link" className="p-0 h-8 text-sm" onClick={()=>setExpanded(ids=>ids.includes(review.id)?ids.filter(id=>id!==review.id):[...ids,review.id])}>{expanded.includes(review.id)?'ნაკლები':'მეტი'}</Button></>}
+          {review.review_text && <ReviewText text={review.review_text}/>}
         </div>
       </article>)}
     </div>
