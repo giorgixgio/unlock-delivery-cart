@@ -14,6 +14,7 @@ const ProductDemoGif = ({ sku }: ProductDemoGifProps) => {
   if (!media) return null;
 
   return (
+    <>
     <section className="relative overflow-hidden rounded-2xl border border-primary/30 bg-gradient-to-br from-primary/5 via-card to-primary/5 shadow-lg">
       {/* Glow accent */}
       <div className="pointer-events-none absolute -top-12 -right-12 h-40 w-40 rounded-full bg-primary/20 blur-3xl" />
@@ -55,6 +56,18 @@ const ProductDemoGif = ({ sku }: ProductDemoGifProps) => {
         </p>
       </div>
     </section>
+    {media.supportingImage && (
+      <img
+        src={media.supportingImage.src}
+        alt={media.supportingImage.alt}
+        className="block h-auto w-full rounded-lg"
+        width={1243}
+        height={768}
+        loading="lazy"
+        decoding="async"
+      />
+    )}
+    </>
   );
 };
 

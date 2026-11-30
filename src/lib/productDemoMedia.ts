@@ -14,6 +14,8 @@ export interface ProductDemoMedia {
   caption: string;
   /** Optional small eyebrow label above the caption. */
   eyebrow?: string;
+  /** Supporting image placed below the demo. */
+  supportingImage?: { src: string; alt: string };
 }
 
 import sku0019Demo from "@/assets/sku0019-demo.webp.asset.json";
@@ -24,6 +26,7 @@ import sku0009GrabBarDemo from "@/assets/sku0009-grab-bar-demo.webp.asset.json";
 import woodDiscGrinder from "@/assets/wood-disc-grinder.mp4.asset.json";
 import sku0008FabricShaverDemo from "@/assets/sku0008-fabric-shaver-demo.webp.asset.json";
 import danaPeelerDemo from "@/assets/dana-peeler-demo.mp4.asset.json";
+import danaPeelerComparison from "@/assets/dana-peeler-comparison.webp.asset.json";
 
 const NOZZLE_DEMO: ProductDemoMedia = {
   src: sku0019Demo.url,
@@ -85,6 +88,10 @@ const DEMO_MEDIA: Record<string, ProductDemoMedia> = {
     type: "video",
     eyebrow: "როგორ მუშაობს",
     caption: "მყარი კანისა და ბოსტნეულის სწრაფი გათლა ერთი მოძრაობით",
+    supportingImage: {
+      src: danaPeelerComparison.url,
+      alt: "SATORI მრავალფუნქციური სათლელი — შედარება ჩვეულებრივ სათლელთან",
+    },
   },
 };
 
