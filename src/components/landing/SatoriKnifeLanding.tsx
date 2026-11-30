@@ -1,4 +1,6 @@
 import LandingOrderTrust from './LandingOrderTrust';
+import StickyAnnouncementBar from './StickyAnnouncementBar';
+import { NewYearLogoAccent, NewYearOfferTimer } from './NewYearOffer';
 import LandingPolicyFaq from './LandingPolicyFaq';
 import LandingOrderButton from '@/components/landing/LandingOrderButton';
 import LandingStickyOrder from '@/components/landing/LandingStickyOrder';
@@ -72,6 +74,7 @@ function OfferCard({ tiers, compareUnit, selectedQty, onSelect, onBuy, repeatBlo
     {top}
     <div className="p-4">
       <div className="flex items-baseline gap-2 flex-wrap"><strong className="text-[30px] font-black leading-none">{money(price)}₾</strong>{compareUnit && <s className="text-base sat-body">{money(compareUnit)}₾</s>}{pct > 0 && <span className="sat-chip-accent text-sm font-extrabold rounded-md px-2 py-0.5">−{pct}%</span>}</div>
+      <NewYearOfferTimer />
       <p className="text-[15px] font-semibold sat-body mt-1">აირჩიე რაოდენობა — მეტი ცალი, მეტი დანაზოგი</p>
       <div role="radiogroup" aria-label="რაოდენობა" className="mt-3 grid gap-2.5">
         {tiers.map(t => { const on = selectedQty === t.qty; return <button key={t.qty} type="button" role="radio" aria-checked={on} onClick={() => onSelect(t.qty)} className={`sat-tier relative w-full text-left rounded-xl px-3.5 py-3 min-h-[64px] flex items-center gap-3 ${on ? 'is-on' : ''} ${t.qty === 2 && ribbon ? 'mt-3' : ''}`}>
@@ -130,8 +133,8 @@ export default function SatoriKnifeLanding({ product, config, selectedQty, onSel
   const proof = rating.count >= 5 ? <a href="#satori-reviews" className="flex items-center gap-1.5 text-base"><span className="flex cam-amber">{Array.from({ length: 5 }, (_, i) => <Star key={i} className="w-5 h-5 fill-current"/>)}</span><strong className="font-extrabold sat-on-dark">{rating.average.toFixed(1)}</strong><span className="sat-muted-dark">· {rating.count} შეფასება</span></a> : sold > 0 ? <p className="text-base font-bold sat-on-dark"><Flame className="inline w-4 h-4 sat-accent -mt-0.5"/> <CountUp value={sold}/>+ გაყიდული</p> : today >= 10 ? <p className="text-base font-bold sat-on-dark"><Flame className="inline w-4 h-4 sat-accent -mt-0.5"/> დღეს შეუკვეთა {today}-მა</p> : null;
 
   return <div ref={pageRef} className="satori-page min-h-screen pb-4">
-    <div className="sat-marquee sat-chip-accent overflow-hidden" aria-label={`−${pct}% ფასდაკლება მარაგის ამოწურვამდე`}><div className="sat-marquee-track">{[0,1].map(k => <span key={k} aria-hidden className="flex shrink-0 items-center gap-8 pr-8 text-[16px] font-black whitespace-nowrap py-2">{[0,1,2].map(n => <span key={n} className="flex items-center gap-8">−{pct}% ფასდაკლება მარაგის ამოწურვამდე<span>◆</span></span>)}</span>)}</div></div>
-    <header className="sat-band-ink border-b sat-line"><div className="max-w-lg mx-auto px-4 py-2.5 flex items-center justify-between"><a href="/" aria-label={siteName}><img src={logoUrl || logo} alt={siteName} className="h-7 w-auto sat-logo"/></a><span className="flex gap-1.5 text-[13px] font-semibold items-center sat-on-dark"><ShieldCheck className="w-4 h-4 sat-accent"/>გადახდა მიღებისას</span></div></header>
+    <StickyAnnouncementBar />
+    <header className="sat-band-ink border-b sat-line"><div className="max-w-lg mx-auto px-4 py-2.5 flex items-center justify-between"><a href="/" aria-label={siteName} className="flex items-center gap-2"><img src={logoUrl || logo} alt={siteName} className="h-7 w-auto sat-logo"/><NewYearLogoAccent /></a><span className="flex gap-1.5 text-[13px] font-semibold items-center sat-on-dark"><ShieldCheck className="w-4 h-4 sat-accent"/>გადახდა მიღებისას</span></div></header>
     <main>
       {/* Hero */}
       <section className="max-w-lg mx-auto px-4 pt-3">
@@ -147,7 +150,7 @@ export default function SatoriKnifeLanding({ product, config, selectedQty, onSel
       </section>
 
       {/* Offer */}
-      <section ref={offerA} data-k="a" className="max-w-lg mx-auto px-4 mt-6 scroll-mt-4"><OfferCard product={product} id="satori-offer" tiers={tiers} compareUnit={compareUnit} selectedQty={selectedQty} onSelect={choose} onBuy={onBuy} repeatBlocked={repeatBlocked} onReorder={onReorder} ribbon={c.ribbon} price={product.price} pct={pct}/><div className="mt-3"><EvergreenTimer/></div></section>
+      <section ref={offerA} data-k="a" className="max-w-lg mx-auto px-4 mt-6 scroll-mt-4"><OfferCard product={product} id="satori-offer" tiers={tiers} compareUnit={compareUnit} selectedQty={selectedQty} onSelect={choose} onBuy={onBuy} repeatBlocked={repeatBlocked} onReorder={onReorder} ribbon={c.ribbon} price={product.price} pct={pct}/></section>
 
       {/* Demo: real uploaded media, else close-up crops of the real photo */}
       {c.sections.demo && satoriDemoLayout(c) === 'single' && <Sec><H2>{c.demo_heading}</H2>{c.demo_subline && <p className="-mt-1 mb-3 text-[16px] sat-muted-dark">{c.demo_subline}</p>}<DemoFeature url={media[0].url} label={media[0].label} poster={media[0].poster}/></Sec>}
@@ -188,19 +191,6 @@ export default function SatoriKnifeLanding({ product, config, selectedQty, onSel
   </div>;
 }
 
-/** Evergreen per-visit countdown (presentation only): restarts at 15:00 when it reaches zero. */
-function EvergreenTimer() {
-  const KEY = 'sat_evergreen_end'; const LEN = 15 * 60 * 1000;
-  const getEnd = () => { const v = Number(sessionStorage.getItem(KEY)); if (v > Date.now()) return v; const e = Date.now() + LEN; sessionStorage.setItem(KEY, String(e)); return e; };
-  const [left, setLeft] = useState(() => getEnd() - Date.now());
-  useEffect(() => { const t = setInterval(() => setLeft(getEnd() - Date.now()), 1000); return () => clearInterval(t); }, []);
-  const s = Math.max(0, Math.floor(left / 1000)); const mm = String(Math.floor(s / 60)).padStart(2, '0'); const ss = String(s % 60).padStart(2, '0');
-  const Box = ({ v, l }: { v: string; l: string }) => <div className="flex flex-col items-center"><span className="sat-chip-accent text-[30px] font-black leading-none rounded-xl px-3 py-2 tabular-nums min-w-[64px] text-center">{v}</span><span className="text-[13px] mt-1 sat-muted-dark">{l}</span></div>;
-  return <div className="sat-card-ink rounded-2xl border sat-line px-4 py-3 text-center" role="timer" aria-live="off">
-    <p className="text-[16px] font-bold sat-on-dark mb-2">⏳ ფასდაკლება სრულდება:</p>
-    <div className="flex items-start justify-center gap-2"><Box v={mm} l="წუთი"/><span className="text-[28px] font-black sat-accent pt-1">:</span><Box v={ss} l="წამი"/></div>
-  </div>;
-}
 
 /** Displayed rating breakdown (owner-set): 768 total. */
 const SATORI_RATING = [{ s: 5, n: 612 }, { s: 4, n: 131 }, { s: 3, n: 25 }, { s: 2, n: 0 }, { s: 1, n: 0 }];

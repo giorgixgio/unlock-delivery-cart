@@ -38,7 +38,7 @@ const LandingDealStrip = ({ discount, badges }: LandingDealStripProps) => {
               key={b}
               className="whitespace-nowrap rounded-full border border-deal-foreground/25 bg-deal-foreground/10 px-2 py-0.5 text-[10px] font-bold leading-tight"
             >
-              {b}
+              {b.includes('ფლეშ ფასი') ? '✦ საახალწლო ფასი' : b}
             </span>
           ))}
         </div>

@@ -1,4 +1,6 @@
 import LandingOrderTrust from './LandingOrderTrust';
+import StickyAnnouncementBar from './StickyAnnouncementBar';
+import { NewYearLogoAccent } from './NewYearOffer';
 import LandingPolicyFaq from './LandingPolicyFaq';
 import { landingReference, landingSavings } from '@/lib/landingPresentation';
 import LandingOrderButton from '@/components/landing/LandingOrderButton';
@@ -18,7 +20,6 @@ import LandingQuantitySelector from "@/components/landing/LandingQuantitySelecto
 import LandingReviews from "@/components/landing/LandingReviews";
 import LandingBulletDescription from "@/components/landing/LandingBulletDescription";
 import LandingSections from "@/components/landing/LandingSections";
-import CountdownTimer from "@/components/landing/CountdownTimer";
 import ProductImageSlider from "@/components/landing/ProductImageSlider";
 import LandingDealStrip from "@/components/landing/LandingDealStrip";
 import ProductPhotoGallery from "@/components/landing/ProductPhotoGallery";
@@ -128,20 +129,19 @@ const TailoredLanding = ({ product, config, landingSlug, upsellOverride = null }
 
   return (
     <div ref={pageRef} className="min-h-screen bg-background pb-4">
+      <StickyAnnouncementBar />
       {/* Header */}
-      <header className="sticky top-0 z-40 bg-card/95 backdrop-blur-sm border-b border-border shadow-sm">
+      <header className="sticky top-9 z-40 bg-card/95 backdrop-blur-sm border-b border-border shadow-sm">
         <div className="container max-w-lg mx-auto px-4 py-3 flex items-center">
           <a href="/" className="p-1.5 -ml-1.5 rounded-lg hover:bg-muted transition-colors">
             <ArrowLeft className="w-5 h-5 text-foreground" />
           </a>
-          <img src={siteLogo || logoSrc} alt={siteName} className="h-11 sm:h-12 w-auto max-w-[70vw] object-contain mx-auto" />
+          <div className="mx-auto flex items-center gap-2"><img src={siteLogo || logoSrc} alt={siteName} className="h-7 w-auto max-w-[55vw] object-contain" /><NewYearLogoAccent /></div>
           <div className="w-8" />
         </div>
       </header>
 
       <div className="container max-w-lg mx-auto px-4 pt-4 space-y-5">
-        {/* Countdown */}
-        <CountdownTimer minutes={19} />
 
         {/* Hero title */}
         {config.hero_title && (

@@ -1,4 +1,5 @@
 import { Button } from '@/components/ui/button';
+import { NewYearOfferTimer } from './NewYearOffer';
 import { landingReference, landingSavings } from '@/lib/landingPresentation';
 import { Flame, Diamond } from "lucide-react";
 import { getDiscountedTotal, getOriginalTotal } from "@/lib/landingDiscounts";
@@ -31,6 +32,7 @@ const LandingQuantitySelector = ({
   const isFivePieceSet = sku === "999999";
   return (
     <div className="space-y-2.5">
+      <NewYearOfferTimer />
       <p className={`text-base font-extrabold ${dark ? "text-white" : "text-foreground"}`}>
         {isFivePieceSet ? "აირჩიე ნაკრებების რაოდენობა" : "აირჩიე რაოდენობა"}
       </p>

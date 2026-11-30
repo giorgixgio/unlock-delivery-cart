@@ -27,6 +27,13 @@
     --landing-order-foreground: 0 0% 100%;
     --landing-policy-surface: 0 0% 97%;
     --landing-policy-foreground: 0 0% 10%;
+    --new-year-band: 160 47% 14%;
+    --new-year-foreground: 45 70% 94%;
+    --new-year-gold: 42 82% 69%;
+    --new-year-accent: 155 45% 32%;
+    --new-year-timer-surface: 155 24% 96%;
+    --new-year-timer-foreground: 160 47% 20%;
+    --new-year-timer-border: 155 22% 83%;
 
     --secondary: 35 100% 50%;
     --secondary-foreground: 0 0% 100%;

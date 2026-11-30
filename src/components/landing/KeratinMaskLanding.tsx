@@ -1,4 +1,5 @@
 import LandingOrderTrust from './LandingOrderTrust';
+import { NewYearLogoAccent, NewYearOfferTimer } from './NewYearOffer';
 import LandingPolicyFaq from './LandingPolicyFaq';
 import { Button } from '@/components/ui/button';
 import LandingOrderButton from '@/components/landing/LandingOrderButton';
@@ -134,6 +135,7 @@ export default function KeratinMaskLanding({ product, config, selectedQty, onSel
 
   const offer = (ref: RefObject<HTMLDivElement>, heading?: string) => <div ref={ref} className="k-offer">
     {heading && <h2 className="text-[26px] leading-tight text-center mb-4 k-wrap">{heading}</h2>}
+    <NewYearOfferTimer />
     <div role="radiogroup" aria-label="აირჩიე რაოდენობა" className="flex flex-col gap-3.5">
       {[1, 2, 3].map(q => {
         const t = priceFor(q); const save = Math.round(compareFor(q) - t); const on = q === selectedQty;
@@ -177,7 +179,7 @@ export default function KeratinMaskLanding({ product, config, selectedQty, onSel
 
   return <div ref={pageRef} className="keratin-page min-h-screen pb-4">
     <StickyAnnouncementBar variant="keratin" />
-    <header className="k-header"><div className="max-w-lg mx-auto px-4 h-12 flex items-center justify-between"><a href="/" aria-label={siteName}><img src={logoUrl || logo} alt={siteName} width={112} height={28} className="h-7 w-auto" /></a><span className="flex gap-1.5 text-[13px] font-semibold items-center"><ShieldCheck className="w-4 h-4 k-rose" />გადახდა მიღებისას</span></div></header>
+    <header className="k-header"><div className="max-w-lg mx-auto px-4 h-12 flex items-center justify-between"><a href="/" aria-label={siteName} className="flex items-center gap-2"><img src={logoUrl || logo} alt={siteName} width={112} height={28} className="h-7 w-auto" /><NewYearLogoAccent /></a><span className="flex gap-1.5 text-[13px] font-semibold items-center"><ShieldCheck className="w-4 h-4 k-rose" />გადახდა მიღებისას</span></div></header>
 
     {/* HERO — must sell above the fold */}
     <section className="max-w-lg mx-auto px-4 pt-3">

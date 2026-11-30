@@ -1,5 +1,6 @@
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { LANDING_POLICY_REASSURANCE } from '@/lib/storePolicies';
+import { NewYearOfferTimer } from './NewYearOffer';
 
 export default function LandingPolicyFaq() {
   return <section aria-label="ხშირად დასმული კითხვები" className="landing-policy-panel py-3">
@@ -10,5 +11,6 @@ export default function LandingPolicyFaq() {
         <AccordionContent className="text-base leading-relaxed">{item.answer}</AccordionContent>
       </AccordionItem>)}
     </Accordion>
+    <NewYearOfferTimer />
   </section>;
 }

@@ -1,4 +1,5 @@
 import LandingOrderTrust from '@/components/landing/LandingOrderTrust';
+import { NewYearLogoAccent, NewYearOfferTimer } from '@/components/landing/NewYearOffer';
 import LandingPolicyFaq from '@/components/landing/LandingPolicyFaq';
 import { landingReference, landingSavings } from '@/lib/landingPresentation';
 import LandingOrderButton from '@/components/landing/LandingOrderButton';
@@ -399,12 +400,12 @@ const GenericLanding = ({
       {genericScratch && scratchActive && <div role="status" className="scratch-cta px-4 py-2 text-center text-sm font-bold">🎁 საჩუქარი გააქტიურებულია — +1 ცალი უფასოდ შენს შეკვეთაზე</div>}
       {genericPopup && <ScratchGiftPopup image={product.images?.[0] || product.image} initialPhone={scratchPhone} onActivate={async (p) => { await handleScratchActivate(p); setGenericPopup(false); }} onClose={() => setGenericPopup(false)} />}
       <StickyAnnouncementBar />
-      <header className="sticky top-[28px] z-40 bg-card border-b border-border shadow-sm">
+      <header className="sticky top-9 z-40 bg-card border-b border-border shadow-sm">
         <div className="container max-w-lg mx-auto px-4 py-3 flex items-center">
           <a href="/" className="p-1.5 -ml-1.5 rounded-lg hover:bg-muted transition-colors">
             <ArrowLeft className="w-5 h-5 text-foreground" />
           </a>
-          <img src={siteLogo || logoSrc} alt={siteName} className="h-7 w-auto mx-auto" />
+          <div className="mx-auto flex items-center gap-2"><img src={siteLogo || logoSrc} alt={siteName} className="h-7 w-auto" /><NewYearLogoAccent /></div>
           <div className="w-8" />
         </div>
       </header>
@@ -450,6 +451,7 @@ const GenericLanding = ({
               <span className="text-xs font-bold text-destructive">2 ცალი ერთი ფასად</span>
             )}
           </div>
+          {onePlusOneEnabled && <NewYearOfferTimer />}
           {genericScratch && scratchActive && (
             <p className="mt-2 inline-flex rounded-full bg-success px-3 py-1 text-sm font-black text-success-foreground">🎁 საჩუქარი დამატებულია: +1 ცალი უფასოდ</p>
           )}

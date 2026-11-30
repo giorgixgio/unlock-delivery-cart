@@ -1,4 +1,5 @@
 import LandingOrderTrust from './LandingOrderTrust';
+import { NewYearOfferTimer } from './NewYearOffer';
 import { landingReference, landingSavings } from '@/lib/landingPresentation';
 import LandingOrderButton from './LandingOrderButton';
 import type { ReactNode } from 'react';
@@ -22,6 +23,7 @@ export default function MiniCameraOfferCard({product,selectedQty,onSelect,onBuy,
   {header}
   <div className="p-5">
    <div className="flex items-baseline gap-2.5"><strong className="text-[42px] font-black leading-none">{money(total)}₾</strong>{compare && <s className="text-lg text-muted-foreground">{money(compare)}₾</s>}<span className="ml-auto text-sm font-semibold cam-blue">{selectedQty} ცალი</span></div>
+   <NewYearOfferTimer />
    {ribbonAbove && <p className="mt-4 -mb-2 text-center text-sm font-bold cam-blue">🎁 {ribbonAbove}</p>}
    <div className="cam-seg grid grid-cols-3 gap-1 mt-5">{[1,2,3].map(q=><button key={q} type="button" onClick={()=>onSelect(q)} aria-pressed={q===selectedQty} className="relative py-2.5 flex flex-col items-center gap-0.5">{q===ribbonQty && <span className="absolute -top-3.5 cam-offer-head text-[9px] font-bold rounded-full px-2 py-0.5 whitespace-nowrap">{ribbonText}</span>}<span className="font-extrabold text-base">{q} ცალი</span><span className="text-sm font-bold">{money(getDiscountedTotal(product.price,q,product.sku))}₾</span><span className="text-[11px] text-muted-foreground">{oldUnit>product.price?`−${landingSavings(getDiscountedTotal(product.price,q,product.sku),oldUnit*q)}% · ${money(oldUnit*q)}₾ ნაცვლად`:'ფასი'}</span></button>)}</div>
    <div className="mt-5">{buy}</div>{showTrust && <LandingOrderTrust product={product}/>}

@@ -1,4 +1,6 @@
 import LandingOrderTrust from './LandingOrderTrust';
+import StickyAnnouncementBar from './StickyAnnouncementBar';
+import { NewYearLogoAccent, NewYearOfferTimer } from './NewYearOffer';
 import LandingPolicyFaq from './LandingPolicyFaq';
 import { landingReference, landingSavings } from '@/lib/landingPresentation';
 import LandingOrderButton from '@/components/landing/LandingOrderButton';
@@ -14,7 +16,6 @@ import {
   Star, ChevronDown, ChevronUp, Radio, Scan, Battery, Smartphone,
   AlertTriangle, MapPin, Car, Hotel, Lock
 } from "lucide-react";
-import CountdownTimer from "@/components/landing/CountdownTimer";
 import LandingQuantitySelector from "@/components/landing/LandingQuantitySelector";
 import LandingReviews from "@/components/landing/LandingReviews";
 import CODFormModal from "@/components/landing/CODFormModal";
@@ -160,17 +161,13 @@ const SpyDetectorLanding = ({ product, config: _config, landingSlug, landingVari
 
   return (
     <div ref={pageRef} className="min-h-screen bg-[#0a0a0a] text-white pb-4">
-      {/* Urgency banner */}
-      <div className="bg-red-600 text-white text-center py-2 px-4">
-        <p className="text-xs sm:text-sm font-bold animate-pulse">
-          ⚡ მარაგშია მხოლოდ 12 ცალი — შეუკვეთეთ სანამ არ ამოიწურა!
-        </p>
-      </div>
+      <StickyAnnouncementBar />
 
       {/* Header */}
-      <header className="sticky top-0 z-40 bg-[#111111] border-b border-white/10 shadow-lg">
+      <header className="sticky top-9 z-40 bg-[#111111] border-b border-white/10 shadow-lg">
         <div className="container max-w-2xl mx-auto px-4 py-3 flex items-center justify-center">
           <img src={siteLogo || logoSrc} alt={siteName} className="h-11 sm:h-12 w-auto max-w-[70vw] object-contain brightness-0 invert" />
+          <NewYearLogoAccent />
         </div>
       </header>
 
@@ -340,13 +337,7 @@ const SpyDetectorLanding = ({ product, config: _config, landingSlug, landingVari
           )}
         </section>
 
-        {/* COUNTDOWN */}
-        <section className="bg-gradient-to-br from-red-900/40 to-[#1a1a1a] rounded-2xl p-5 text-center space-y-3 border border-red-500/20">
-          <h2 className="text-xl font-extrabold text-white">⏰ ფასდაკლება სრულდება მალე</h2>
-          <div className="inline-block">
-            <CountdownTimer minutes={27} />
-          </div>
-        </section>
+        <NewYearOfferTimer />
 
         {/* Extra images */}
         {images.length > 1 && (

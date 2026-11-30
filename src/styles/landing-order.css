@@ -13,6 +13,12 @@
 }
 .landing-order-button.landing-order-button:hover { background: hsl(var(--landing-order-hover)); }
 .landing-flash-price { background: hsl(var(--landing-order)); color: hsl(var(--landing-order-foreground)); }
+.new-year-band { background: hsl(var(--new-year-band)); color: hsl(var(--new-year-foreground)); border-bottom: 1px solid hsl(var(--new-year-gold) / .45); }
+.new-year-gold { color: hsl(var(--new-year-gold)); }
+.new-year-logo-accent { color: hsl(var(--new-year-accent)); }
+.bg-dark-surface .new-year-logo-accent, .sat-band-ink .new-year-logo-accent, .wd-steel .new-year-logo-accent { color: hsl(var(--new-year-gold)); }
+.new-year-timer { background: hsl(var(--new-year-timer-surface)); color: hsl(var(--new-year-timer-foreground)); border: 1px solid hsl(var(--new-year-timer-border)); }
+.new-year-clock { border-left: 1px solid hsl(var(--new-year-timer-border)); padding-left: 10px; min-width: 73px; }
 .landing-policy-panel.landing-policy-panel { background: hsl(var(--landing-policy-surface)); color: hsl(var(--landing-policy-foreground)); }
 .landing-policy-panel a, .landing-policy-panel p, .landing-policy-panel span, .landing-policy-panel h2, .landing-policy-panel button { color: inherit; }
 .landing-sticky-order {
