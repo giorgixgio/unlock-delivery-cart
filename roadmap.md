@@ -219,6 +219,7 @@
 - [x] Rounded dana quantity prices to 29/47/57 GEL, including checkout; other SKU tier prices unchanged.
 
 # Roadmap — New Year landing presentation
+- [x] Matched the reference with a compact black/gold/red gift-and-fireworks bar, gentle icon animations and reduced-motion support; verified 320/360/390/1280px fit, zero browser errors, clean preview and 23 passing landing tests. Offer timers and checkout unchanged.
 - [x] Replaced flash-price bars with a 36px forest-green/gold New Year band and seasonal price messaging; compact timers near offers and lower content share the original session deadline.
 - [x] Added small tree/sparkle logo accents across shared/custom /p layouts; prices, checkout and sticky-button visibility unchanged.
 - [x] 56 landing tests passed; eight product presentations checked at 360/390/1280px, seasonal elements fit without overflow, order popups preserve selected offers, timer ticks and persists on reload. Existing offscreen carousel/decorative overflow on some narrow pages and unavailable localhost asset media are unrelated; no order submissions made.

@@ -13,7 +13,22 @@
 }
 .landing-order-button.landing-order-button:hover { background: hsl(var(--landing-order-hover)); }
 .landing-flash-price { background: hsl(var(--landing-order)); color: hsl(var(--landing-order-foreground)); }
-.new-year-band { background: hsl(var(--new-year-band)); color: hsl(var(--new-year-foreground)); border-bottom: 1px solid hsl(var(--new-year-gold) / .45); }
+.new-year-band { background: hsl(var(--new-year-band)); color: hsl(var(--new-year-foreground)); border-bottom: 1px solid hsl(var(--new-year-gold) / .45); box-shadow: var(--new-year-band-shadow); }
+.new-year-band-content { overflow: hidden; gap: 6px; }
+.new-year-band-label { font-size: 12px; }
+.new-year-sale-highlight {
+  background: hsl(var(--new-year-sale));
+  padding: 5px 7px;
+  clip-path: polygon(2% 5%, 18% 2%, 40% 5%, 64% 0, 86% 4%, 98% 1%, 96% 24%, 100% 43%, 97% 62%, 100% 82%, 96% 97%, 73% 94%, 51% 100%, 26% 96%, 0 100%, 3% 76%, 0 56%, 3% 34%, 0 15%);
+}
+.new-year-gift { filter: var(--new-year-icon-glow); transform-origin: 50% 80%; animation: new-year-gift-sway 6s ease-in-out infinite; }
+.new-year-firework { color: hsl(var(--new-year-gold)); width: 25px; height: 25px; flex-shrink: 0; filter: var(--new-year-icon-glow); animation: new-year-firework-glimmer 5s ease-in-out infinite; }
+.new-year-firework-red { color: hsl(var(--new-year-sale)); }
+@keyframes new-year-gift-sway { 0%, 60%, 100% { transform: rotate(0); } 67% { transform: rotate(-7deg); } 74% { transform: rotate(5deg); } 81% { transform: rotate(-3deg); } 88% { transform: rotate(0); } }
+@keyframes new-year-firework-glimmer { 0%, 100% { opacity: .65; transform: scale(.88); } 45%, 60% { opacity: 1; transform: scale(1); } }
+@media (min-width: 640px) { .new-year-band-label { font-size: 14px; } .new-year-band-content { gap: 12px; } }
+@media (max-width: 359px) { .new-year-band-label { font-size: 11px; } .new-year-band-content { gap: 3px; } .new-year-firework { width: 20px; height: 20px; } }
+@media (prefers-reduced-motion: reduce) { .new-year-gift, .new-year-firework { animation: none; } }
 .new-year-gold { color: hsl(var(--new-year-gold)); }
 .new-year-logo-accent { color: hsl(var(--new-year-accent)); }
 .bg-dark-surface .new-year-logo-accent, .sat-band-ink .new-year-logo-accent, .wd-steel .new-year-logo-accent { color: hsl(var(--new-year-gold)); }

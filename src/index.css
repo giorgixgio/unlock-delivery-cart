@@ -27,9 +27,12 @@
     --landing-order-foreground: 0 0% 100%;
     --landing-policy-surface: 0 0% 97%;
     --landing-policy-foreground: 0 0% 10%;
-    --new-year-band: 160 47% 14%;
+    --new-year-band: 0 0% 4%;
     --new-year-foreground: 45 70% 94%;
     --new-year-gold: 42 82% 69%;
+    --new-year-sale: 0 88% 44%;
+    --new-year-band-shadow: 0 2px 8px hsl(var(--new-year-gold) / .12);
+    --new-year-icon-glow: drop-shadow(0 0 3px hsl(var(--new-year-gold) / .5));
     --new-year-accent: 155 45% 32%;
     --new-year-timer-surface: 155 24% 96%;
     --new-year-timer-foreground: 160 47% 20%;
