@@ -26,7 +26,7 @@ export default function DanaGiftReveal({ offer, giftProduct, modalOpen }: { offe
   return <div ref={anchor} className="space-y-3">
     <FreeGiftCard offer={offer} giftProduct={giftProduct}/>
     <Button variant="outline" className="w-full min-h-12 text-base" onClick={() => { shown.current = true; setOpen(true); }}><Gift className="mr-2 h-5 w-5"/>გადაფხიკე და ნახე საჩუქარი</Button>
-    {open && !modalOpen && <ScratchGiftPopup image={giftProduct.image} guaranteedGift initialPhone={loadCustomerInfo()?.phone || ''} onClose={() => setOpen(false)} onActivate={(phone) => {
+    {open && !modalOpen && <ScratchGiftPopup image={giftProduct.image} initialPhone={loadCustomerInfo()?.phone || ''} onClose={() => setOpen(false)} onActivate={(phone) => {
       const saved = loadCustomerInfo();
       saveCustomerInfo({ name: saved?.name, phone, region: saved?.region || '', address: saved?.address || '' });
       setOpen(false);
