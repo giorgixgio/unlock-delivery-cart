@@ -214,7 +214,7 @@
 - [x] Verified testdana whole-lari quantity totals and corrected checkout to share offer rounding.
 - [x] Reviewed only the eight selected findings. Migrations 0118/0119 restrict public settings to four storefront keys, protect internal product statistics and require administrator authorization throughout queue-setting edits; replaced the exposed legacy Telegram credential. Public catalog/config/categories/availability warnings dismissed as intentional reads; no catalog or order data changed.
 - [x] Seventeen isolated PostgreSQL tests passed, including hidden-photo denial and a queue write-time authorization-loss test. Real temporary-user checks verified nonstaff denial and administrator settings access; temporary administrator grant removed. Follow-up scan confirms the three fixed findings are absent.
-- [ ] Visible manual review photo warning awaits owner approval for dismissal: only photos attached to visible reviews are publicly readable, while hidden/unreferenced files stay private. Customer photo reviews intentionally need anonymous viewing.
+- [x] Visible manual review photo warning dismissed through the approval-enabled security tool: only photos attached to visible reviews are publicly readable, while hidden/unreferenced files stay private. All eight selected findings handled; no active findings remain.
 
 - [x] Rounded dana quantity prices to 29/47/57 GEL, including checkout; other SKU tier prices unchanged.
 
