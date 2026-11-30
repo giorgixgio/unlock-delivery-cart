@@ -1,4 +1,7 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { displayedOrderCounts, REVIEW_CATEGORIES, type AdminOrderCounts } from "@/lib/adminOrderCounts";
+import { presentationOrderIds } from "@/lib/presentationMode";
 import { hasGiftLine, itemSummary } from "@/lib/scratchGift";
 import { useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -107,7 +110,7 @@ function groupOrdersByPhone(orders: OrderRow[]): OrderRow[] {
     if (!phoneMap.has(key)) {
       phoneMap.set(key, []);
     }
-    phoneMap.get(key)!.push(order);
+    phoneMap.get(key)?.push(order);
   }
 
   const result: OrderRow[] = [];
@@ -138,66 +141,56 @@ const AdminOrders = () => {
   const [activeTab, setActiveTab] = useState<Tab>(initialTab);
   const [exportOpen, setExportOpen] = useState(false);
   const [fulfillOpen, setFulfillOpen] = useState(false);
-  const [counts, setCounts] = useState({ review: 0, ready: 0, fulfilled: 0, returns: 0 });
+  const [listError, setListError] = useState<string | null>(null);
+  const listRequest = useRef(0);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [mergeOpen, setMergeOpen] = useState(false);
   const [activeOrderId, setActiveOrderId] = useState<string | null>(null);
-  const { applyToCount, hasModifier } = useViewModifier();
-  const { activeStore } = useStore();
-  const { isAdmin } = useAdminAuth();
+  const { applyToCount, hasModifier, loaded: modifierLoaded } = useViewModifier();
+  const { activeStore, loading: storeLoading } = useStore();
+  const { isAdmin, user, isPresentation } = useAdminAuth();
+  const preferencesReady = modifierLoaded && !storeLoading;
   // Queue-only operators: view-only list (no bulk actions, status/address edits, Send to Onway or other CTAs).
   const viewOnly = useCallQueueAccess().queueOnly;
   const onwayReview = useOnwayReview(isAdmin && !viewOnly && activeStore !== "A");
 
-  const fetchCounts = useCallback(async () => {
-    const [reviewRes, readyRes, fulfilledRes, returnsRes] = await Promise.all([
-      supabase
-        .from("orders")
-        .select("id").not("tags", "cs", "{test_sku}")
-        .eq("is_fulfilled", false)
-        .neq("status", "merged")
-        .neq("status", "canceled")
-        .neq("status", "returned")
-        .neq("status", "return_review")
-        .not("status", "in", "(shipped,delivered,packed)")
-        .or("status.in.(new,on_hold,pending_bump),is_confirmed.eq.false,review_required.eq.true"),
-      supabase
-        .from("orders")
-        .select("id").not("tags", "cs", "{test_sku}")
-        .eq("status", "confirmed")
-        .eq("is_confirmed", true)
-        .eq("review_required", false)
-        .eq("is_fulfilled", false)
-        .neq("status", "merged"),
-      supabase
-        .from("orders")
-        .select("id").not("tags", "cs", "{test_sku}")
-        .eq("is_fulfilled", true)
-        .not("status", "in", "(canceled,returned,merged)"),
-      supabase
-        .from("orders")
-        .select("id")
-        .eq("status", "return_review"),
-    ]);
-
-    const [review, ready, fulfilled, returns] = await Promise.all([
-      filterOrdersForStore(reviewRes.data || [], activeStore),
-      filterOrdersForStore(readyRes.data || [], activeStore),
-      filterOrdersForStore(fulfilledRes.data || [], activeStore),
-      filterOrdersForStore(returnsRes.data || [], activeStore),
-    ]);
-    setCounts({ review: applyToCount(review.length), ready: applyToCount(ready.length), fulfilled: applyToCount(fulfilled.length), returns: returns.length });
-  }, [applyToCount, activeStore]);
+  const countsQuery = useQuery({
+    queryKey: ["admin-order-counts", user?.id, activeStore, isPresentation],
+    enabled: preferencesReady && !!user,
+    queryFn: async () => {
+      const ids = await presentationOrderIds();
+      const { data, error } = await supabase.rpc("admin_order_counts", {
+        p_store: activeStore, ...(ids ? { p_order_ids: ids } : {}),
+      });
+      if (error) throw error;
+      return data as unknown as AdminOrderCounts;
+    },
+    // Re-entering this screen/reloading must validate counts, not flash an older cached snapshot.
+    staleTime: 0,
+    refetchOnMount: "always",
+    retry: 2,
+  });
+  const counts = preferencesReady && countsQuery.isFetchedAfterMount && !countsQuery.isError && countsQuery.data
+    ? displayedOrderCounts(countsQuery.data, applyToCount) : null;
+  const fetchCounts = useCallback(() => { void countsQuery.refetch(); }, [countsQuery.refetch]);
 
   // Only the Ready tab hides Onway-review orders; a stable string key avoids reloading the list on every 30s poll.
   const reviewKey = activeTab === "ready" ? onwayReview.rows.map(r => r.order_id).sort().join(",") : "";
+  const readyReviewLoaded = activeTab !== "ready" || onwayReview.loaded;
   const fetchOrders = useCallback(async (isRefresh = false) => {
+    const request = ++listRequest.current;
+    if (!preferencesReady || !readyReviewLoaded) {
+      setLoading(true);
+      return;
+    }
+    setListError(null);
     if (isRefresh) {
       setRefreshing(true);
     } else {
       setLoading(true);
     }
 
+    try {
     let query = supabase
       .from("orders")
       .select("id, public_order_number, created_at, customer_name, customer_phone, city, region, total, status, assigned_to, tracking_number, is_confirmed, is_fulfilled, is_tbilisi, risk_score, risk_level, risk_reasons, review_required, auto_confirmed, tags, internal_note, operator_viewed_at, operator_review_status, call_outcome, call_attempt_count, next_call_after, final_cancel_reason, is_return, original_order_id, return_reason, order_items(image_url, quantity, sku, title, is_gift)")
@@ -262,8 +255,10 @@ const AdminOrders = () => {
       );
     }
 
-    const { data } = await query.limit(1000);
+    const { data, error } = await query.limit(1000);
+    if (error) throw error;
     let result = await filterOrdersForStore((data as unknown as OrderRow[]) || [], activeStore);
+    if (request !== listRequest.current) return;
     // If modifier is active, trim the visible list to match the modified count
     if (hasModifier) {
       const targetLen = applyToCount(result.length);
@@ -274,16 +269,19 @@ const AdminOrders = () => {
     const reviewIds = new Set(reviewKey ? reviewKey.split(",") : []);
     const grouped = groupOrdersByPhone(activeTab === "ready" ? result.filter(o => !reviewIds.has(o.id)) : result);
     setOrders(grouped);
-    setLoading(false);
-    setRefreshing(false);
     setLastRefreshed(new Date());
-  }, [activeTab, dateFilter, locationFilter, search, hasModifier, applyToCount, activeStore, reviewKey]);
+    } catch (error) {
+      if (request === listRequest.current) setListError(error instanceof Error ? error.message : "Could not load orders. Please retry.");
+    } finally {
+      if (request === listRequest.current) { setLoading(false); setRefreshing(false); }
+    }
+  }, [activeTab, dateFilter, locationFilter, search, hasModifier, applyToCount, activeStore, reviewKey, preferencesReady, readyReviewLoaded]);
 
   useEffect(() => {
     setSelectedIds([]);
     fetchOrders();
-    fetchCounts();
-  }, [fetchOrders, fetchCounts]);
+    return () => { listRequest.current += 1; };
+  }, [fetchOrders]);
 
   const switchTab = (tab: Tab) => {
     setActiveTab(tab);
@@ -327,7 +325,8 @@ const AdminOrders = () => {
         o.id === orderId ? ({ ...o, ...(patch as Partial<OrderRow>) } as OrderRow) : o
       )
     );
-  }, []);
+    fetchCounts();
+  }, [fetchCounts]);
 
   const lastSelectedIndexRef = useRef<number | null>(null);
 
@@ -392,7 +391,7 @@ const AdminOrders = () => {
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-2 border-b border-border pb-0">
+      <div className="flex gap-2 border-b border-border pb-0 overflow-x-auto">
         <button
           onClick={() => switchTab("review")}
           className={`px-4 py-2.5 text-sm font-bold border-b-2 transition-all flex items-center gap-2 ${
@@ -403,11 +402,9 @@ const AdminOrders = () => {
         >
           <AlertTriangle className="w-4 h-4" />
           Needs Review
-          {counts.review > 0 && (
-            <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">
-              {counts.review}
+          <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-muted text-foreground min-w-8 text-center tabular-nums" aria-label="Under Review count">
+              {counts ? counts.review : "…"}
             </span>
-          )}
         </button>
         <button
           onClick={() => switchTab("ready")}
@@ -419,11 +416,9 @@ const AdminOrders = () => {
         >
           Confirmed
           {onwayReview.rows.length > 0 && <span className="rounded-full bg-destructive/10 text-destructive px-2 py-0.5 text-xs">{onwayReview.rows.length} need review</span>}
-          {counts.ready > 0 && (
-            <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">
-              {counts.ready}
+          <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-muted text-foreground min-w-8 text-center tabular-nums" aria-label="Confirmed count">
+              {counts ? counts.ready : "…"}
             </span>
-          )}
         </button>
         <button
           onClick={() => switchTab("fulfilled")}
@@ -434,11 +429,9 @@ const AdminOrders = () => {
           }`}
         >
           Fulfilled
-          {counts.fulfilled > 0 && (
-            <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-purple-100 text-purple-800">
-              {counts.fulfilled}
+          <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-muted text-foreground min-w-8 text-center tabular-nums" aria-label="Fulfilled count">
+              {counts ? counts.fulfilled : "…"}
             </span>
-          )}
         </button>
         <button
           onClick={() => switchTab("returns")}
@@ -448,7 +441,7 @@ const AdminOrders = () => {
               : "border-transparent text-muted-foreground hover:text-foreground"
           }`}
         >
-          Returns {counts.returns > 0 && <span className="ml-1 px-1.5 py-0.5 rounded-full text-[10px] bg-orange-100 text-orange-800">{counts.returns}</span>}
+          Returns <span className="ml-1 px-1.5 py-0.5 rounded-full text-[10px] bg-muted text-foreground tabular-nums">{counts ? counts.returns : "…"}</span>
         </button>
         <button
           onClick={() => switchTab("merged")}
@@ -481,6 +474,20 @@ const AdminOrders = () => {
           All
         </button>
       </div>
+
+      {countsQuery.isError && <p role="alert" className="text-sm text-destructive">Could not load order totals. Please refresh to retry.</p>}
+      {isReviewTab && <section aria-label="Under Review breakdown" className="border-b border-border pb-4">
+        <div className="flex flex-wrap items-baseline gap-2 mb-3">
+          <h2 className="font-bold text-foreground">Under Review</h2>
+          <span className="text-sm text-muted-foreground">{counts ? `${counts.review} orders` : "Loading totals…"} · {activeStore === "ALL" ? "All stores" : `Store ${activeStore}`}</span>
+        </div>
+        <dl className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-7 gap-x-4 gap-y-3">
+          {REVIEW_CATEGORIES.map(key => <div key={key}>
+            <dt className="text-sm text-muted-foreground">{{ untouched: "New · untouched", opened: "Opened · uncalled", retry: "Retries", due: "Callbacks · due", scheduled: "Callbacks · scheduled", held: "Issue hold", other: "Other" }[key]}</dt>
+            <dd className="text-xl font-bold text-foreground tabular-nums" data-review-category={key}>{counts ? counts.breakdown[key] : "…"}</dd>
+          </div>)}
+        </dl>
+      </section>}
 
       {/* Bulk Actions */}
       {viewOnly && (
@@ -546,6 +553,7 @@ const AdminOrders = () => {
       </div>
 
       {/* Table */}
+      {listError && <p role="alert" className="text-sm text-destructive">{listError}</p>}
       {!viewOnly && <CustomerRequestsPanel />}
       {!viewOnly && <DeliveryProblemsPanel />}
       {!viewOnly && activeTab === "ready" && onwayReview.error && <p className="text-destructive text-sm">{onwayReview.error}</p>}
@@ -554,7 +562,7 @@ const AdminOrders = () => {
         <div className="flex items-center justify-center py-20">
           <Loader2 className="w-6 h-6 animate-spin text-primary" />
         </div>
-      ) : orders.length === 0 ? (
+      ) : listError && orders.length === 0 ? null : orders.length === 0 ? (
         <p className="text-center py-12 text-muted-foreground">
           {activeTab === "review" ? "No orders need review 🎉" : "No orders found"}
         </p>

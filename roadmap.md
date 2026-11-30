@@ -1,3 +1,8 @@
+# Roadmap — Orders review breakdown and stable counts
+- [x] Added mutually exclusive untouched/opened-uncalled, retry, due/scheduled callback, issue-hold and other totals for the exact Under Review set.
+- [x] Migration 0117 replaces count ID downloads/store waterfalls with one access-checked aggregate; preferences and fresh counts load before totals appear, list responses cannot overwrite newer filters, and Confirmed waits for Onway exclusions. Existing account display rules preserved.
+- [x] Ten tests pass, including real PostgreSQL category/store/access/1000-row-limit checks. A temporary signed-in administrator verified Store B and three delayed-preference reloads: only loading → correct totals, count requests 263–306 ms (282 ms average), desktop/mobile breakdown and Confirmed list, no page errors. Test access/preferences removed; customer orders unchanged. Full-page reloads still included sign-in/preferences (2.4–2.8 seconds with an artificial 0.8-second preference delay), not claimed instant.
+
 # Roadmap — Product photo reviews
 - [x] Extend existing reviews safely with separate manually managed product reviews and private compressed photos; existing 79 reviews untouched.
 - [x] Add product-row review counts and mobile-friendly add/edit/hide/delete/reorder management.

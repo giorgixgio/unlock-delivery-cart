@@ -4120,6 +4120,10 @@ export type Database = {
           previous_value: number
         }[]
       }
+      admin_order_counts: {
+        Args: { p_order_ids?: string[]; p_store?: string }
+        Returns: Json
+      }
       apply_order_cancel_stock: {
         Args: { p_order_id: string; p_restore?: boolean }
         Returns: number

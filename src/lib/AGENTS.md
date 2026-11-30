@@ -1,5 +1,7 @@
 # src/lib rules
 
+- Orders tab counts and review categories use one `admin_order_counts` snapshot with existing Orders access and server-side store resolution; wait for saved preferences/modifiers, preserve presentation ID scope and reconcile rounding, so preliminary or truncated counts never flash on reload.
+
 - Manual product photo reviews use non-null `product_reviews.review_channel`, a safe product-id feed and private `product-review-photos` signed URLs; `productPhotoReviews` validates/compresses uploads and the shared landing trust row renders a separate strip, preserving legacy fixed reviews and checkout. Admin product-row management is lazy-loaded and ordering uses an atomic RPC.
 
 - Replacements (free resend for a delivered order, no pickup/restock) are created only via the `create_replacement_order` RPC, rules mirrored in pure `src/lib/replacementRules.ts`: the replacement is an `is_return` order tagged `replacement` linked by `original_order_id`, and the lead closes as `merged` with `merged_into_order_id` + tag `converted_to_replacement`, because merged leads are already excluded from queue, stock and cancel stats.

@@ -56,6 +56,13 @@ export function getPresentationMultiplier(): number {
   return active?.multiplier ?? 1;
 }
 
+/** Aggregate RPCs must use the same read-side scope as table reads. Null means unrestricted. */
+export async function presentationOrderIds(): Promise<string[] | null> {
+  if (!active) return null;
+  const list = await ensureAllowList();
+  return Array.from(list?.orderIds ?? []);
+}
+
 /** Scale a raw revenue figure for display. Safe to call always. */
 export function scaleRevenue(value: number): number {
   if (!active) return value;
