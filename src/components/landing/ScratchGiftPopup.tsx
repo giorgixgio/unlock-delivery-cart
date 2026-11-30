@@ -87,16 +87,20 @@ export default function ScratchGiftPopup({ image, onActivate, onClose, initialPh
             <h2 className="text-[26px] font-black leading-tight px-6">შენთვის სიურპრიზი გვაქვს!</h2>
             <p className="scratch-sub mt-2 text-lg font-semibold">გადაფხიკე და ნახე შენი საჩუქარი 👇</p>
           </> : <h2 className="text-[26px] font-black leading-tight px-6">🎉 გილოცავ! მიიღებ +1 ცალს საჩუქრად</h2>}
-          <div className={`relative mx-auto mt-4 aspect-square w-full ${done ? "max-w-[170px]" : "max-w-[340px]"} overflow-hidden rounded-2xl scratch-frame`}>
-            <img src={image} alt="საჩუქარი" className="h-full w-full object-cover" />
-            <span className="scratch-badge absolute right-2 top-2 rounded-full px-3 py-1 text-lg font-black">+1 🎁</span>
-            <span className="scratch-prize absolute inset-x-0 bottom-0 py-2 text-lg font-black">+1 ცალი საჩუქრად</span>
-            {!done && <canvas ref={canvas} aria-label="გადასაფხეკი ზედაპირი" className="absolute inset-0 h-full w-full cursor-pointer touch-none"
+          <div className={`relative mx-auto mt-4 w-full ${done ? "max-w-[230px]" : "max-w-[340px]"}`}>
+            <div className="mb-1.5 flex justify-end">
+              <span className="scratch-badge rounded-full px-3 py-1 text-lg font-black shadow-lg">+1 🎁</span>
+            </div>
+            <div className="relative aspect-square w-full overflow-hidden rounded-2xl scratch-frame">
+              <img src={image} alt="საჩუქარი" className="h-full w-full object-cover" />
+              {!done && <canvas ref={canvas} aria-label="გადასაფხეკი ზედაპირი" className="absolute inset-0 h-full w-full cursor-pointer touch-none"
               onMouseDown={(e) => { drawing.current = true; setTouched(true); scratch(e.clientX, e.clientY); }}
               onMouseMove={(e) => drawing.current && scratch(e.clientX, e.clientY)}
               onMouseUp={() => { drawing.current = false; last.current = null; check(); }}
               onMouseLeave={() => { if (drawing.current) { drawing.current = false; last.current = null; check(); } }} />}
             {!done && !touched && <span aria-hidden className="scratch-finger pointer-events-none absolute left-1/2 top-[62%] text-5xl">👆</span>}
+            </div>
+            <span className="scratch-prize mt-1.5 block rounded-xl py-1.5 text-lg font-black">+1 ცალი საჩუქრად</span>
           </div>
           {done && <div className="mt-5 text-left">
             <label htmlFor="scratch-phone" className="block text-base font-bold">შეიყვანე ნომერი, რომ საჩუქარი შენზე დავაფიქსიროთ</label>
