@@ -23,6 +23,7 @@ import sku0012BottleDemo from "@/assets/sku0012-bottle-cutter-demo.webp.asset.js
 import sku0009GrabBarDemo from "@/assets/sku0009-grab-bar-demo.webp.asset.json";
 import woodDiscGrinder from "@/assets/wood-disc-grinder.mp4.asset.json";
 import sku0008FabricShaverDemo from "@/assets/sku0008-fabric-shaver-demo.webp.asset.json";
+import danaPeelerDemo from "@/assets/dana-peeler-demo.mp4.asset.json";
 
 const NOZZLE_DEMO: ProductDemoMedia = {
   src: sku0019Demo.url,
@@ -77,6 +78,13 @@ const DEMO_MEDIA: Record<string, ProductDemoMedia> = {
     type: "video",
     eyebrow: "როგორ მუშაობს",
     caption: "ნახეთ პროდუქტის გამოყენება ვიდეოში",
+  },
+  // SATORI heavy-duty kitchen peeler
+  dana: {
+    src: danaPeelerDemo.url,
+    type: "video",
+    eyebrow: "როგორ მუშაობს",
+    caption: "მყარი კანისა და ბოსტნეულის სწრაფი გათლა ერთი მოძრაობით",
   },
 };
 
