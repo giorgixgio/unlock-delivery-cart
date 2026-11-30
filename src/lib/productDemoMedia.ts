@@ -26,7 +26,7 @@ import sku0009GrabBarDemo from "@/assets/sku0009-grab-bar-demo.webp.asset.json";
 import woodDiscGrinder from "@/assets/wood-disc-grinder.mp4.asset.json";
 import sku0008FabricShaverDemo from "@/assets/sku0008-fabric-shaver-demo.webp.asset.json";
 import danaPeelerDemo from "@/assets/dana-peeler-demo.mp4.asset.json";
-import danaPeelerComparison from "@/assets/dana-peeler-comparison.webp.asset.json";
+import danaPeelerComparison from "@/assets/dana-peeler-comparison-small.webp.asset.json";
 
 const NOZZLE_DEMO: ProductDemoMedia = {
   src: sku0019Demo.url,
