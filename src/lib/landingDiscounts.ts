@@ -26,8 +26,13 @@ export function getQtyDiscountPct(qty: number, sku?: string): number {
 export function getDiscountedTotal(basePrice: number, qty: number, sku?: string): number {
   const pct = getQtyDiscountPct(qty, sku);
   const raw = basePrice * qty * (1 - pct / 100);
+  return roundLandingSubtotal(raw, sku);
+}
+
+/** Shared offer/checkout rounding, including custom discounts such as 1+1. */
+export function roundLandingSubtotal(raw: number, sku?: string): number {
   const total = Math.round(raw * 100) / 100;
-  return sku === 'testdana' ? Math.ceil(total) : total;
+  return sku === 'testdana' || sku === 'dana' ? Math.ceil(total) : total;
 }
 
 /** Returns the undiscounted (original) total. */

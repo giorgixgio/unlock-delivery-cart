@@ -211,5 +211,7 @@
 - [x] By SKU shows only money received in the bank (paid-out deliveries minus Onway failed-delivery charges already taken, split per product); total matches dashboard 82,998.99; sped up accountant reports that were timing out.
 
 # Roadmap — Selected security findings and testdana prices
-- [ ] Finish and verify testdana whole-lari quantity totals.
+- [x] Verified testdana whole-lari quantity totals and corrected checkout to share offer rounding.
 - [ ] Review only the six selected access findings, apply safe fixes, test access and update their statuses.
+
+- [x] Rounded dana quantity prices to 29/47/57 GEL, including checkout; other SKU tier prices unchanged.

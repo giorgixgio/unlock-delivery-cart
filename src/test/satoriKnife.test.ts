@@ -3,7 +3,8 @@ import { bumpLineTotal } from '@/lib/bumpPricing';
 import { DR_LANDINGS, drFor, drVariantForPath, SATORI_PRODUCT_ID } from '@/lib/drLandings';
 import { resolveSatoriConfig, satoriBump, satoriImages, satoriVisibleFaq, discountPct, satoriTiers, satoriDemoMedia, satoriDemoLayout, SATORI_DEFAULTS } from '@/lib/satoriKnifeConfig';
 import { isTestSku } from '@/lib/testProducts';
-import { getDiscountedTotal } from '@/lib/landingDiscounts';
+import { getDiscountedTotal, getQtyDiscountPct, roundLandingSubtotal } from '@/lib/landingDiscounts';
+import { normalizeOrderAmounts } from '@/lib/orderPricing';
 
 describe('SATORI knife landing', () => {
   it('+1 knife bump costs 19₾ and the shown subtotal equals the persisted line', () => {
@@ -49,8 +50,22 @@ describe('SATORI knife landing', () => {
     expect(tiers.map(t => t.total)).toEqual([49, 79, 96]);
     expect([1, 2, 3].map(qty => getDiscountedTotal(49, qty, 'testdana'))).toEqual([49, 79, 96]);
   });
+  it('dana rounds quantity totals up to 29/47/57', () => {
+    expect([1, 2, 3].map(qty => getDiscountedTotal(29, qty, 'dana'))).toEqual([29, 47, 57]);
+  });
+  it('dana checkout preserves 29/47/57 subtotals and adds 6 GEL delivery', () => {
+    const amounts = [1, 2, 3].map(qty => normalizeOrderAmounts(
+      roundLandingSubtotal(29 * qty * (1 - getQtyDiscountPct(qty, 'dana') / 100), 'dana'), 6));
+    expect(amounts.map(a => a.subtotal)).toEqual([29, 47, 57]);
+    expect(amounts.map(a => a.total)).toEqual([35, 53, 63]);
+  });
+  it('testdana checkout preserves rounded offers plus delivery', () => {
+    expect([1, 2, 3].map(qty => normalizeOrderAmounts(
+      roundLandingSubtotal(49 * qty * (1 - getQtyDiscountPct(qty, 'testdana') / 100), 'testdana'), 6).subtotal))
+      .toEqual([49, 79, 96]);
+  });
   it('other products retain their existing fractional quantity prices', () => {
-    expect([1, 2, 3].map(qty => getDiscountedTotal(29, qty, 'dana'))).toEqual([29, 46.4, 56.55]);
+    expect([1, 2, 3].map(qty => getDiscountedTotal(29, qty, '002'))).toEqual([29, 46.4, 56.55]);
   });
   it('49₾ + 19₾ bump subtotal equals persisted line', () => { expect(49 + bumpLineTotal(49, satoriBump(resolveSatoriConfig()))).toBe(68); });
   it('defaults include the two uploaded demo videos', () => {

@@ -20,6 +20,7 @@ import { consumeIntentionalRepeat } from "@/lib/lastOrderStore";
 import { trackEvent } from "@/lib/analytics";
 import { cleanPhoneInput, isValidGeorgianMobile } from "@/lib/phoneValidation";
 import { STANDARD_SHIPPING_FEE, normalizeOrderAmounts } from "@/lib/orderPricing";
+import { roundLandingSubtotal } from "@/lib/landingDiscounts";
 import StockoutMessageView from "./StockoutMessageView";
 
 
@@ -82,7 +83,7 @@ const CODFormModal = ({
 
   const unitPrice = product.price;
   const totalBefore = unitPrice * quantity;
-  const rawSubtotal = totalBefore * (1 - discountPct / 100);
+  const rawSubtotal = roundLandingSubtotal(totalBefore * (1 - discountPct / 100), product.sku);
   const shippingFee = freeShipping ? 0 : STANDARD_SHIPPING_FEE;
   const { subtotal: totalAfter, total: finalOrderTotal } = normalizeOrderAmounts(rawSubtotal, shippingFee);
 
