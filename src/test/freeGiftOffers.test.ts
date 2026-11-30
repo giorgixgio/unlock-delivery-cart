@@ -1,5 +1,25 @@
 import { describe, expect, it } from "vitest";
-import { getFreeGiftOffer, isGiftPairSkuSet } from "@/lib/freeGiftOffers";
+import { buildFreeGiftItems, getFreeGiftOffer, isDanaGiftReady, isGiftPairSkuSet } from "@/lib/freeGiftOffers";
+import type { Product } from '@/lib/constants';
+
+describe('dana unconditional gift', () => {
+  it('resolves bin 0012_1 to the bottle cutter SKU for dana only', () => {
+    expect(getFreeGiftOffer('dana')?.giftSku).toBe('G888-T4656-0012');
+    expect(getFreeGiftOffer('testdana')).toBeNull();
+  });
+  it('adds one real zero-price gift without scratch or phone state', () => {
+    const gift = { id: '10068765442343', sku: 'G888-T4656-0012', price: 24, binLocation: '0012_1' } as Product;
+    expect(buildFreeGiftItems(gift)).toEqual([{ product: { ...gift, price: 0 }, quantity: 1, isGift: true }]);
+    expect(gift.price).toBe(24);
+    expect(buildFreeGiftItems(null)).toEqual([]);
+  });
+  it('does not let early checkout omit danas promised bottle cutter', () => {
+    expect(isDanaGiftReady('dana', null)).toBe(false);
+    expect(isDanaGiftReady('dana', { sku: 'other' } as Product)).toBe(false);
+    expect(isDanaGiftReady('dana', { sku: 'G888-T4656-0012' } as Product)).toBe(true);
+    expect(isDanaGiftReady('testdana', null)).toBe(true);
+  });
+});
 
 describe("SKU 0017 gift", () => {
   it("gives testtaro the testwebo tape with a standard value of 19 GEL", () => {

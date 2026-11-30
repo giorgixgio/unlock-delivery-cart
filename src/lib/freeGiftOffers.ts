@@ -1,4 +1,5 @@
 import tapeGiftAsset from "@/assets/testwebo_800x.webp.asset.json";
+import type { CartItem, Product } from '@/lib/constants';
 
 /**
  * Pre-selected free gift attached to every order of a given base SKU
@@ -22,6 +23,13 @@ export interface FreeGiftOffer {
 }
 
 export const FREE_GIFT_OFFERS: Record<string, FreeGiftOffer> = {
+  dana: {
+    // Owner's 0012_1 is the picking bin, not the catalog SKU.
+    giftSku: 'G888-T4656-0012',
+    label: 'საჩუქარი',
+    headline: 'საჩუქარი ყველა შეკვეთაზე',
+    bullets: ['შუშის ბოთლების საჭრელი — საჩუქრად', 'საჩუქარს მიიღებ ნებისმიერ შემთხვევაში', 'იმავე ამანათში — დამატებითი გადასახადის გარეშე'],
+  },
   "002": {
     giftSku: "stikeri",
     valueGel: 24,
@@ -195,4 +203,13 @@ export function isGiftPairSkuSet(skus: string[]): boolean {
 export function getFreeGiftOffer(sku?: string | null): FreeGiftOffer | null {
   if (!sku) return null;
   return FREE_GIFT_OFFERS[String(sku)] ?? null;
+}
+
+/** Participation in a scratch reveal never controls an automatic gift. */
+export function buildFreeGiftItems(giftProduct?: Product | null): CartItem[] {
+  return giftProduct ? [{ product: { ...giftProduct, price: 0 }, quantity: 1, isGift: true }] : [];
+}
+
+export function isDanaGiftReady(sku: string | null | undefined, giftProduct?: Product | null): boolean {
+  return sku !== 'dana' || giftProduct?.sku === FREE_GIFT_OFFERS.dana.giftSku;
 }

@@ -45,6 +45,7 @@ import SingleUpsellSheet from "@/components/landing/SingleUpsellSheet";
 import { getSingleUpsellOffer } from "@/lib/singleUpsellOffers";
 import OnePlusOneOffer from "@/components/landing/OnePlusOneOffer";
 import FreeGiftCard from "@/components/landing/FreeGiftCard";
+import DanaGiftReveal from '@/components/landing/DanaGiftReveal';
 import { getFreeGiftOffer } from "@/lib/freeGiftOffers";
 import { activateScratchGift, readScratch, scratchGiftEligible } from "@/lib/scratchGift";
 import { useScratchTrigger } from "@/hooks/useScratchTrigger";
@@ -478,7 +479,7 @@ const GenericLanding = ({
 
         {/* Pre-selected free gift */}
         {giftOffer && giftProduct && (
-          <FreeGiftCard offer={giftOffer} giftProduct={giftProduct} />
+          product.sku === 'dana' ? <DanaGiftReveal offer={giftOffer} giftProduct={giftProduct} modalOpen={codOpen || bumpOpen || addressOpen || doneOpen || singleUpsellOpen || upsellOpen}/> : <FreeGiftCard offer={giftOffer} giftProduct={giftProduct} />
         )}
 
         {/* SKU-002 urgency hook + delivery separator + promo creative */}

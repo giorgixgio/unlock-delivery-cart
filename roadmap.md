@@ -223,3 +223,8 @@
 - [x] Replaced flash-price bars with a 36px forest-green/gold New Year band and seasonal price messaging; compact timers near offers and lower content share the original session deadline.
 - [x] Added small tree/sparkle logo accents across shared/custom /p layouts; prices, checkout and sticky-button visibility unchanged.
 - [x] 56 landing tests passed; eight product presentations checked at 360/390/1280px, seasonal elements fit without overflow, order popups preserve selected offers, timer ticks and persists on reload. Existing offscreen carousel/decorative overflow on some narrow pages and unavailable localhost asset media are unrelated; no order submissions made.
+
+# Roadmap — Dana unconditional scratch gift
+- [x] Added a presentation-only scratch reveal with optional saved phone; the gift block and one zero-price bottle-cutter order item stay unconditional, with a guard against checkout before gift data loads.
+- [x] Owner clarified 0012_1 is a bin: resolved its glass bottle cutter to catalog SKU G888-T4656-0012; catalog and inventory unchanged.
+- [x] 38 targeted tests pass; real dana mobile/desktop pages show the gift and scratch card without overflow. Intercepted checkout writes verify the exact zero-price gift after skipping and completing the scratch/phone step; no real orders created, no page errors, preview build clean.

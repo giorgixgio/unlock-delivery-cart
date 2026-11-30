@@ -1,5 +1,7 @@
 # src/lib rules
 
+- Automatic gifts use `freeGiftOffers` and `buildFreeGiftItems` in shared checkout; scratch reveals never gate gift eligibility, so skipping them cannot remove the zero-price warehouse gift line.
+
 - Orders tab counts and review categories use one `admin_order_counts` snapshot with existing Orders access and server-side store resolution; wait for saved preferences/modifiers, preserve presentation ID scope and reconcile rounding, so preliminary or truncated counts never flash on reload.
 
 - Manual product photo reviews use non-null `product_reviews.review_channel`, a safe product-id feed and private `product-review-photos` signed URLs; `productPhotoReviews` validates/compresses uploads and the shared landing trust row renders a separate strip, preserving legacy fixed reviews and checkout. Admin product-row management is lazy-loaded and ordering uses an atomic RPC.
