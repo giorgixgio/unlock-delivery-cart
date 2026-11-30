@@ -827,6 +827,20 @@
       "when": 1796057306252,
       "tag": "0117_admin_order_counts_and_review_breakdown",
       "breakpoints": true
+    },
+    {
+      "idx": 118,
+      "version": "7",
+      "when": 1796069968096,
+      "tag": "0118_restrict_selected_internal_settings_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 119,
+      "version": "7",
+      "when": 1796069991317,
+      "tag": "0119_scope_selected_settings_admin_policies",
+      "breakpoints": true
     }
   ]
 }
