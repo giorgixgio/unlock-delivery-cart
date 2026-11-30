@@ -49,6 +49,7 @@ export default function DanaGiftReveal({
   const popup = open && !modalOpen && (
     <ScratchGiftPopup
       image={giftProduct.image}
+      prize={{ title: giftProduct.title, valueGel: offer.valueGel ?? giftProduct.price }}
       initialPhone={loadCustomerInfo()?.phone || ''}
       onClose={() => { onReveal(); setOpen(false); }}
       onActivate={(phone) => {

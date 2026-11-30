@@ -11,7 +11,17 @@ const REVEAL_AT = 0.45;
 /** Brush radius in CSS px — big strokes so a few swipes clear it. */
 const BRUSH = 46;
 
-export default function ScratchGiftPopup({ image, onActivate, onClose, initialPhone = '' }: { image: string; onActivate: (phone: string) => void | Promise<void>; onClose: () => void; initialPhone?: string }) {
+/** A gift that is a DIFFERENT product, not an extra unit of the ordered one. */
+export interface ScratchPrize {
+  /** Small product name shown under the revealed photo, e.g. "შუშის ბოთლების საჭრელი" */
+  title: string;
+  /** Value the customer gets for free (GEL) */
+  valueGel: number;
+}
+
+export default function ScratchGiftPopup({ image, onActivate, onClose, initialPhone = '', prize }: { image: string; onActivate: (phone: string) => void | Promise<void>; onClose: () => void; initialPhone?: string; prize?: ScratchPrize }) {
+  const valueGel = prize ? `${prize.valueGel} ₾` : '';
+  const badgeText = prize ? `🎁 ${valueGel}` : '+1 🎁';
   const [phone, setPhone] = useState(cleanPhoneInput(initialPhone));
   const [busy, setBusy] = useState(false);
   const validPhone = normalizeScratchPhone(phone);
@@ -88,15 +98,15 @@ export default function ScratchGiftPopup({ image, onActivate, onClose, initialPh
             <div aria-hidden className="scratch-gift-icon mx-auto mb-1 text-4xl">🎁</div>
             <h2 className="px-7 text-[22px] font-black leading-tight">შენთვის სიურპრიზი გვაქვს!</h2>
             <p className="scratch-sub mt-1.5 text-base font-semibold">გადაფხიკე და ნახე შენი საჩუქარი 👇</p>
-          </> : <h2 className="px-8 text-[20px] font-black leading-snug">🎉 გილოცავ! მიიღებ +1 ცალს საჩუქრად</h2>}
+          </> : <h2 className="px-8 text-[20px] font-black leading-snug">{prize ? `🎉 გილოცავ! ${valueGel}-იან საჩუქარს მიიღებ უფასოდ` : '🎉 გილოცავ! მიიღებ +1 ცალს საჩუქრად'}</h2>}
           <div className={`relative mx-auto w-full ${done ? 'mt-2.5 max-w-[168px]' : 'mt-3 max-w-[280px]'}`}>
             {!done && (
               <div className="mb-1 flex justify-end">
-                <span className="scratch-badge rounded-full px-2.5 py-0.5 text-sm font-black shadow-lg">+1 🎁</span>
+                <span className="scratch-badge rounded-full px-2.5 py-0.5 text-sm font-black shadow-lg">{badgeText}</span>
               </div>
             )}
             <div className="relative aspect-square w-full overflow-hidden rounded-2xl scratch-frame">
-              <img src={image} alt="საჩუქარი" className="h-full w-full object-cover" />
+              <img src={image} alt={prize?.title || 'საჩუქარი'} className="h-full w-full object-cover" />
               {!done && <canvas ref={canvas} aria-label="გადასაფხეკი ზედაპირი" className="absolute inset-0 h-full w-full cursor-pointer touch-none"
               onMouseDown={(e) => { drawing.current = true; setTouched(true); scratch(e.clientX, e.clientY); }}
               onMouseMove={(e) => drawing.current && scratch(e.clientX, e.clientY)}
@@ -104,12 +114,12 @@ export default function ScratchGiftPopup({ image, onActivate, onClose, initialPh
               onMouseLeave={() => { if (drawing.current) { drawing.current = false; last.current = null; check(); } }} />}
             {!done && !touched && <span aria-hidden className="scratch-finger pointer-events-none absolute left-1/2 top-[62%] text-5xl">👆</span>}
             </div>
-            {!done && <span className="scratch-prize mt-1.5 block rounded-xl py-1 text-base font-black">+1 ცალი საჩუქრად</span>}
+            {!done && <span className="scratch-prize mt-1.5 block rounded-xl py-1 text-base font-black">{prize ? prize.title : '+1 ცალი საჩუქრად'}</span>}
           </div>
           {done && (
-            <div className="mt-1.5 flex items-center justify-center gap-1.5">
-              <span className="scratch-badge whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-black">+1 🎁</span>
-              <span className="scratch-prize whitespace-nowrap rounded-lg px-2.5 py-0.5 text-xs font-black">+1 ცალი საჩუქრად</span>
+            <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5">
+              <span className="scratch-badge whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-black">{prize ? `🎁 ${valueGel} უფასოდ` : '+1 🎁'}</span>
+              <span className="scratch-prize whitespace-nowrap rounded-lg px-2.5 py-0.5 text-xs font-black">{prize ? prize.title : '+1 ცალი საჩუქრად'}</span>
             </div>
           )}
           {done && <div className="mt-3 text-left">
