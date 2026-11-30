@@ -34,18 +34,23 @@ describe('SATORI knife landing', () => {
   });
   it('29₾ vs 59₾ shows −51% and tiers use the shared discounts', () => {
     expect(discountPct(29, 59)).toBe(51);
-    expect(getDiscountedTotal(29, 2, 'testdana')).toBe(46.4);
+    expect(getDiscountedTotal(29, 2, 'testdana')).toBe(47);
   });
   it('49₾ vs 59₾ chip is computed as −17%', () => { expect(discountPct(49, 59)).toBe(17); });
   it('package totals, per-unit and savings come from price, compare and shared tiers', () => {
     const [one, two, three] = satoriTiers(49, 59, 'testdana');
     expect(one).toMatchObject({ total: 49, saveSingle: 0, saveCompare: 10 });
-    expect(two).toMatchObject({ total: 78.4, unit: 39.2, saveSingle: 19.6, saveCompare: 39.6 });
+    expect(two).toMatchObject({ total: 79, unit: 39.5, saveSingle: 19, saveCompare: 39 });
     expect(three.total).toBe(getDiscountedTotal(49, 3, 'testdana'));
   });
   it('no compare price → no compare saving shown', () => { expect(satoriTiers(49, null)[0].saveCompare).toBe(0); });
-  it('modal total (price×qty×(1−tier%)) equals the offer card total for 1/2/3', () => {
-    for (const t of satoriTiers(49, 59, 'testdana')) expect(Number((49 * t.qty * (1 - [0, 0, 20, 35][t.qty] / 100)).toFixed(2))).toBe(t.total);
+  it('testdana rounds quantity totals up to 49/79/96 in offers and checkout', () => {
+    const tiers = satoriTiers(49, 114, 'testdana');
+    expect(tiers.map(t => t.total)).toEqual([49, 79, 96]);
+    expect([1, 2, 3].map(qty => getDiscountedTotal(49, qty, 'testdana'))).toEqual([49, 79, 96]);
+  });
+  it('other products retain their existing fractional quantity prices', () => {
+    expect([1, 2, 3].map(qty => getDiscountedTotal(29, qty, 'dana'))).toEqual([29, 46.4, 56.55]);
   });
   it('49₾ + 19₾ bump subtotal equals persisted line', () => { expect(49 + bumpLineTotal(49, satoriBump(resolveSatoriConfig()))).toBe(68); });
   it('defaults include the two uploaded demo videos', () => {
