@@ -271,6 +271,9 @@ const GenericLanding = ({
   const badges = getDemoBadges(product.id);
 
   const [selectedQty, setSelectedQty] = useState(1);
+  const [danaScratchShown, setDanaScratchShown] = useState(false);
+  useEffect(() => { setDanaScratchShown(false); }, [product.sku]);
+  const showGiftBlocks = !!giftOffer && !!giftProduct && (product.sku !== 'dana' || danaScratchShown);
   // Scratch-card +1 gift (wood disc only; never test SKUs). Persisted per visitor.
   const scratchEligible = scratchGiftEligible(product.sku) && !cameraPresentation && !satoriPresentation && !keratinPresentation;
   const genericScratch = scratchEligible && !woodPresentation;
@@ -453,7 +456,7 @@ const GenericLanding = ({
             )}
           </div>
           {onePlusOneEnabled && <NewYearOfferTimer />}
-          {product.sku === 'dana' && giftOffer && giftProduct && (
+          {product.sku === 'dana' && showGiftBlocks && (
             <div className="mt-2.5 flex items-center gap-2.5 rounded-xl border border-success/40 bg-success/10 px-3 py-2">
               <img src={giftProduct.image} alt={giftProduct.title} className="h-9 w-9 shrink-0 rounded-lg border border-border object-cover bg-muted" />
               <div className="min-w-0 flex-1">
@@ -491,7 +494,17 @@ const GenericLanding = ({
 
         {/* Pre-selected free gift */}
         {giftOffer && giftProduct && (
-          product.sku === 'dana' ? <DanaGiftReveal offer={giftOffer} giftProduct={giftProduct} modalOpen={codOpen || bumpOpen || addressOpen || doneOpen || singleUpsellOpen || upsellOpen}/> : <FreeGiftCard offer={giftOffer} giftProduct={giftProduct} />
+          product.sku === 'dana' ? (
+            <DanaGiftReveal
+              offer={giftOffer}
+              giftProduct={giftProduct}
+              modalOpen={codOpen || bumpOpen || addressOpen || doneOpen || singleUpsellOpen || upsellOpen}
+              revealed={danaScratchShown}
+              onReveal={() => setDanaScratchShown(true)}
+            />
+          ) : (
+            <FreeGiftCard offer={giftOffer} giftProduct={giftProduct} />
+          )
         )}
 
         {/* SKU-002 urgency hook + delivery separator + promo creative */}
@@ -537,7 +550,7 @@ const GenericLanding = ({
             <RepeatOrderBlock orderNumber={repeatBlocked.orderNumber} onReorder={handleReorder} />
           ) : (
             <>
-            {giftOffer && giftProduct && (
+            {showGiftBlocks && (
               <p className="mb-1.5 flex items-center justify-center gap-1 text-sm font-extrabold text-success">
                 <Gift className="h-4 w-4 shrink-0" /> {giftOffer.giftSku === "testwebo" ? "+ 19₾-იანი ლენტი საჩუქრად — უფასოდ" : giftOffer.limitedTime ? "შეზღუდული დროით + საშხაპე თავი უფასოდ" : "საჩუქარი შეკვეთაზე — უფასოდ"}
               </p>

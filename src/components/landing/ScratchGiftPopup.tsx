@@ -19,6 +19,7 @@ export default function ScratchGiftPopup({ image, onActivate, onClose, initialPh
   const drawing = useRef(false);
   const last = useRef<{ x: number; y: number } | null>(null);
   const strokes = useRef(0);
+  const innerRef = useRef<HTMLDivElement>(null);
   const [touched, setTouched] = useState(false);
   const [done, setDone] = useState(false);
 
@@ -41,6 +42,7 @@ export default function ScratchGiftPopup({ image, onActivate, onClose, initialPh
     if (done) return;
     setDone(true);
     const c = canvas.current; c?.getContext('2d')?.clearRect(0, 0, c.width, c.height);
+    if (innerRef.current) innerRef.current.scrollTop = 0;
     try { confetti({ particleCount: 140, spread: 80, origin: { y: 0.55 }, zIndex: 10001 }); } catch { /* ignore */ }
     try { navigator.vibrate?.(100); } catch { /* ignore */ }
   }, [done]);
@@ -80,17 +82,19 @@ export default function ScratchGiftPopup({ image, onActivate, onClose, initialPh
   return (
     <div className="scratch-overlay fixed inset-0 z-[10000] grid place-items-center overflow-y-auto p-3" role="dialog" aria-modal="true" aria-label="სიურპრიზი">
       <div className="scratch-card relative w-full max-w-md rounded-3xl p-[4px]">
-        <div className="scratch-inner relative max-h-[calc(100dvh-24px)] overflow-y-auto overflow-x-hidden rounded-[22px] px-5 pb-6 pt-7 text-center">
+        <div ref={innerRef} className={`scratch-inner relative max-h-[calc(100dvh-24px)] overflow-y-auto overflow-x-hidden rounded-[22px] text-center ${done ? 'px-4 pb-4 pt-4' : 'px-4 pb-5 pt-6'}`}>
           <button type="button" onClick={onClose} aria-label="დახურვა" className="scratch-close absolute right-3 top-3 grid h-9 w-9 place-items-center rounded-full"><X className="h-5 w-5" /></button>
           {!done ? <>
-            <div aria-hidden className="scratch-gift-icon mx-auto mb-2 text-5xl">🎁</div>
-            <h2 className="text-[26px] font-black leading-tight px-6">შენთვის სიურპრიზი გვაქვს!</h2>
-            <p className="scratch-sub mt-2 text-lg font-semibold">გადაფხიკე და ნახე შენი საჩუქარი 👇</p>
-          </> : <h2 className="text-[26px] font-black leading-tight px-6">🎉 გილოცავ! მიიღებ +1 ცალს საჩუქრად</h2>}
-          <div className={`relative mx-auto mt-4 w-full ${done ? "max-w-[230px]" : "max-w-[340px]"}`}>
-            <div className="mb-1.5 flex justify-end">
-              <span className="scratch-badge rounded-full px-3 py-1 text-lg font-black shadow-lg">+1 🎁</span>
-            </div>
+            <div aria-hidden className="scratch-gift-icon mx-auto mb-1 text-4xl">🎁</div>
+            <h2 className="px-7 text-[22px] font-black leading-tight">შენთვის სიურპრიზი გვაქვს!</h2>
+            <p className="scratch-sub mt-1.5 text-base font-semibold">გადაფხიკე და ნახე შენი საჩუქარი 👇</p>
+          </> : <h2 className="px-8 text-[20px] font-black leading-snug">🎉 გილოცავ! მიიღებ +1 ცალს საჩუქრად</h2>}
+          <div className={`relative mx-auto w-full ${done ? 'mt-2.5 max-w-[168px]' : 'mt-3 max-w-[280px]'}`}>
+            {!done && (
+              <div className="mb-1 flex justify-end">
+                <span className="scratch-badge rounded-full px-2.5 py-0.5 text-sm font-black shadow-lg">+1 🎁</span>
+              </div>
+            )}
             <div className="relative aspect-square w-full overflow-hidden rounded-2xl scratch-frame">
               <img src={image} alt="საჩუქარი" className="h-full w-full object-cover" />
               {!done && <canvas ref={canvas} aria-label="გადასაფხეკი ზედაპირი" className="absolute inset-0 h-full w-full cursor-pointer touch-none"
@@ -100,17 +104,23 @@ export default function ScratchGiftPopup({ image, onActivate, onClose, initialPh
               onMouseLeave={() => { if (drawing.current) { drawing.current = false; last.current = null; check(); } }} />}
             {!done && !touched && <span aria-hidden className="scratch-finger pointer-events-none absolute left-1/2 top-[62%] text-5xl">👆</span>}
             </div>
-            <span className="scratch-prize mt-1.5 block rounded-xl py-1.5 text-lg font-black">+1 ცალი საჩუქრად</span>
+            {!done && <span className="scratch-prize mt-1.5 block rounded-xl py-1 text-base font-black">+1 ცალი საჩუქრად</span>}
           </div>
-          {done && <div className="mt-5 text-left">
-            <label htmlFor="scratch-phone" className="block text-base font-bold">შეიყვანე ნომერი, რომ საჩუქარი შენზე დავაფიქსიროთ</label>
-            <div className="mt-2 flex items-center gap-2">
-              <span className="scratch-close grid h-14 place-items-center rounded-xl px-3 text-base font-bold">🇬🇪 +995</span>
-              <Input id="scratch-phone" type="tel" inputMode="numeric" autoComplete="tel" maxLength={9} placeholder="5XX XXX XXX" value={phone}
-                onChange={(e) => setPhone(cleanPhoneInput(e.target.value))} className="h-14 flex-1 rounded-xl text-lg font-bold text-foreground" />
+          {done && (
+            <div className="mt-1.5 flex items-center justify-center gap-1.5">
+              <span className="scratch-badge whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-black">+1 🎁</span>
+              <span className="scratch-prize whitespace-nowrap rounded-lg px-2.5 py-0.5 text-xs font-black">+1 ცალი საჩუქრად</span>
             </div>
-            {phone.length === 9 && !validPhone && <p className="mt-1 text-sm font-semibold text-destructive">შეიყვანე სწორი ნომერი — 9 ციფრი, იწყება 5-ით</p>}
-            <Button disabled={!validPhone || busy} onClick={async () => { if (!validPhone) return; setBusy(true); try { await onActivate(validPhone); } finally { setBusy(false); } }} className="scratch-cta mt-4 w-full min-h-16 rounded-2xl text-xl font-black">საჩუქრის გააქტიურება</Button>
+          )}
+          {done && <div className="mt-3 text-left">
+            <label htmlFor="scratch-phone" className="block text-sm font-bold leading-snug">შეიყვანე ნომერი, რომ საჩუქარი შენზე დავაფიქსიროთ</label>
+            <div className="mt-1.5 flex items-center gap-2">
+              <span className="scratch-close grid h-12 place-items-center rounded-xl px-3 text-base font-bold">🇬🇪 +995</span>
+              <Input id="scratch-phone" type="tel" inputMode="numeric" autoComplete="tel" maxLength={9} placeholder="5XX XXX XXX" value={phone}
+                onChange={(e) => setPhone(cleanPhoneInput(e.target.value))} className="h-12 flex-1 rounded-xl text-base font-bold text-foreground" />
+            </div>
+            {phone.length === 9 && !validPhone && <p className="mt-1 text-xs font-semibold text-destructive">შეიყვანე სწორი ნომერი — 9 ციფრი, იწყება 5-ით</p>}
+            <Button disabled={!validPhone || busy} onClick={async () => { if (!validPhone) return; setBusy(true); try { await onActivate(validPhone); } finally { setBusy(false); } }} className="scratch-cta mt-3 w-full min-h-[52px] rounded-2xl text-lg font-black">საჩუქრის გააქტიურება</Button>
           </div>}
         </div>
       </div>

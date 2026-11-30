@@ -7,28 +7,68 @@ import { loadCustomerInfo, saveCustomerInfo } from '@/lib/customerStore';
 import FreeGiftCard from './FreeGiftCard';
 import ScratchGiftPopup from './ScratchGiftPopup';
 
+const DANA_SCRATCH_DELAY_MS = 4000;
+const DANA_SCRATCH_SCROLL_PX = 160;
+
 /** A reveal only: the shared checkout attaches the gift independently. */
-export default function DanaGiftReveal({ offer, giftProduct, modalOpen }: { offer: FreeGiftOffer; giftProduct: Product; modalOpen: boolean }) {
+export default function DanaGiftReveal({
+  offer,
+  giftProduct,
+  modalOpen,
+  revealed,
+  onReveal,
+}: {
+  offer: FreeGiftOffer;
+  giftProduct: Product;
+  modalOpen: boolean;
+  revealed: boolean;
+  onReveal: () => void;
+}) {
   const [open, setOpen] = useState(false);
   const shown = useRef(false);
-  const anchor = useRef<HTMLDivElement>(null);
+  const onRevealRef = useRef(onReveal);
+  onRevealRef.current = onReveal;
   useEffect(() => {
     if (modalOpen || shown.current) return;
-    const timer = setTimeout(() => { shown.current = true; setOpen(true); }, 13000);
+    const trigger = () => {
+      if (shown.current) return;
+      shown.current = true;
+      clearTimeout(timer);
+      window.removeEventListener('scroll', onScroll);
+      onRevealRef.current();
+      setOpen(true);
+    };
+    const timer = setTimeout(trigger, DANA_SCRATCH_DELAY_MS);
     const onScroll = () => {
-      if (!shown.current && anchor.current && anchor.current.getBoundingClientRect().bottom < window.innerHeight * 0.5) {
-        shown.current = true; clearTimeout(timer); setOpen(true);
-      }
+      if (window.scrollY >= DANA_SCRATCH_SCROLL_PX) trigger();
     };
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => { clearTimeout(timer); window.removeEventListener('scroll', onScroll); };
   }, [modalOpen]);
-  return <div ref={anchor} className="space-y-3">
-    <FreeGiftCard offer={offer} giftProduct={giftProduct}/>
-    <Button variant="outline" className="w-full min-h-12 text-base" onClick={() => { shown.current = true; setOpen(true); }}><Gift className="mr-2 h-5 w-5"/>გადაფხიკე და ნახე საჩუქარი</Button>
-    {open && !modalOpen && <ScratchGiftPopup image={giftProduct.image} initialPhone={loadCustomerInfo()?.phone || ''} onClose={() => setOpen(false)} onActivate={(phone) => {
-      const saved = loadCustomerInfo();
-      saveCustomerInfo({ name: saved?.name, phone, region: saved?.region || '', address: saved?.address || '' });
-      setOpen(false);
-    }}/>}</div>;
+
+  const popup = open && !modalOpen && (
+    <ScratchGiftPopup
+      image={giftProduct.image}
+      initialPhone={loadCustomerInfo()?.phone || ''}
+      onClose={() => { onReveal(); setOpen(false); }}
+      onActivate={(phone) => {
+        const saved = loadCustomerInfo();
+        saveCustomerInfo({ name: saved?.name, phone, region: saved?.region || '', address: saved?.address || '' });
+        onReveal();
+        setOpen(false);
+      }}
+    />
+  );
+
+  if (!revealed) return popup || null;
+
+  return (
+    <div className="space-y-3">
+      <FreeGiftCard offer={offer} giftProduct={giftProduct} />
+      <Button variant="outline" className="w-full min-h-12 text-base" onClick={() => { shown.current = true; setOpen(true); }}>
+        <Gift className="mr-2 h-5 w-5" />გადაფხიკე და ნახე საჩუქარი
+      </Button>
+      {popup}
+    </div>
+  );
 }
