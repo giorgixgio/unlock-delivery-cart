@@ -54,6 +54,9 @@ const OnwayApiSendModal = ({ open, onClose, orderId }: { open: boolean; onClose:
   const [summary, setSummary] = useState<string | null>(null);
   const [batchLink, setBatchLink] = useState(false);
   const busy = useRef(false);
+  const pendingSend = useRef<{
+    ids: string[]; tags: Record<string, string>; totals: ReturnType<typeof emptyTotals>; results: SendResult[];
+  } | null>(null);
 
   const load = async () => {
     setLoading(true); setErr(null);
@@ -77,28 +80,33 @@ const OnwayApiSendModal = ({ open, onClose, orderId }: { open: boolean; onClose:
     onClose();
   };
 
-  const send = async (orderIds: string[] | null) => {
+  const send = async (orderIds: string[] | null, resume = false) => {
     if (busy.current || !dry) return;
-    const ids = orderIds ?? (orderId ? [orderId] : dry.orders.filter((o) => !o.missing.length && !o.held?.length).map((o) => o.order_id));
+    const saved = resume ? pendingSend.current : null;
+    const selection = saved?.ids ?? orderIds ?? (orderId ? [orderId] : dry.orders.filter((o) => !o.missing.length && !o.held?.length).map((o) => o.order_id));
+    let totals = saved?.totals ?? emptyTotals();
+    const ids = selection.slice(totals.done);
     if (!ids.length) return;
     if (!window.confirm(`Really send ${ids.length} order(s) to Onway? This creates real shipments.`)) return;
     busy.current = true; setSending(true); setErr(null); setCanContinue(false); setSummary(null);
-    const tags = Object.fromEntries(dry.orders.map((o) => [o.order_id, o.tag]));
+    const tags = saved?.tags ?? Object.fromEntries(dry.orders.map((o) => [o.order_id, o.tag]));
     const chunks = chunkIds(ids);
-    let totals = emptyTotals();
-    const all: SendResult[] = [];
-    setProgress({ done: 0, total: ids.length }); setResults([]);
+    const all: SendResult[] = [...(saved?.results ?? [])];
+    pendingSend.current = { ids: selection, tags, totals, results: all };
+    setProgress({ done: totals.done, total: selection.length }); setResults([...all]);
     try {
       for (let i = 0; i < chunks.length; i++) {
         const data = await callFn(chunkBody(chunks[i], tags, totals, i === chunks.length - 1));
         totals = addChunk(totals, data, chunks[i].length);
         all.push(...(data.results || []));
+        pendingSend.current = { ids: selection, tags, totals, results: [...all] };
         setResults([...all]);
-        setProgress({ done: totals.done, total: ids.length });
+        setProgress({ done: totals.done, total: selection.length });
       }
+      pendingSend.current = null;
     } catch (e: any) {
-      setErr(`Stopped after ${totals.done} / ${ids.length}: ${e?.message || String(e)}`);
-      if (totals.done < ids.length) setCanContinue(true);
+      setErr(`Stopped after ${totals.done} / ${selection.length}: ${e?.message || String(e)}`);
+      if (totals.done < selection.length) setCanContinue(true);
     } finally {
       setSummary(sendSummary(totals));
       setBatchLink(!!totals.batch_id);
@@ -129,7 +137,7 @@ const OnwayApiSendModal = ({ open, onClose, orderId }: { open: boolean; onClose:
           </div>
         )}
         {canContinue && !sending && dry && !orderId && (
-          <Button onClick={() => send(null)} disabled={!dry.ready_count}>Continue sending the rest ({dry.ready_count})</Button>
+          <Button onClick={() => send(null, true)} disabled={!dry.ready_count}>Continue sending the rest ({Math.max(0, (pendingSend.current?.ids.length ?? 0) - (pendingSend.current?.totals.done ?? 0))})</Button>
         )}
         {summary && <div role="alertdialog" aria-label="Onway batch result" className="border border-border bg-muted p-4 flex gap-3 justify-between items-center"><div className="space-y-1"><b>{summary}</b>{batchLink && <div><a className="text-primary underline text-sm" href="/admin/courier-labels">Open Courier Labels</a></div>}</div><Button variant="ghost" size="icon" aria-label="Dismiss result" onClick={() => setSummary(null)}><X className="w-4 h-4" /></Button></div>}
         <Button variant="outline" disabled={sending || loading} onClick={async () => { setLoading(true); setErr(null); try { const {data,error}=await supabase.functions.invoke("onway-regions",{body:{}}); if(error || data?.error) throw error || new Error(data.error); await loadOnwayCities(true); await load(); } catch(e) { setErr(e instanceof Error?e.message:"City refresh failed"); } finally { setLoading(false); } }}>Refresh Onway cities</Button>
@@ -166,7 +174,7 @@ const OnwayApiSendModal = ({ open, onClose, orderId }: { open: boolean; onClose:
                       )}
                       {!!o.held?.length && <span className="text-destructive">Held for review: {o.held.join(", ")}</span>}
                     </Button>
-                    <Button size="sm" variant="outline" disabled={sending || o.missing.length > 0 || !!o.held?.length} onClick={() => send([o.order_id])}>
+                    <Button size="sm" variant="outline" disabled={sending || canContinue || o.missing.length > 0 || !!o.held?.length} onClick={() => send([o.order_id])}>
                       Send this one only
                     </Button>
                   </div>
@@ -179,7 +187,7 @@ const OnwayApiSendModal = ({ open, onClose, orderId }: { open: boolean; onClose:
 
             <div className="flex gap-3">
               <Button variant="outline" onClick={tryClose} className="flex-1">Close</Button>
-              {!orderId && <Button onClick={() => send(null)} disabled={sending || !dry.ready_count} className="flex-1">
+              {!orderId && <Button onClick={() => send(null, canContinue)} disabled={sending || !dry.ready_count} className="flex-1">
                 {sending ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Send className="w-4 h-4 mr-2" />}
                 Send {dry.ready_count} to Onway
               </Button>}

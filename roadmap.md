@@ -1,3 +1,6 @@
+# Roadmap — Courier API batch continuation
+- [x] Found published continuation resets totals/batch identity; preserved the original batch, selected orders, tags and cumulative results on both continuation buttons. Five regression tests pass, including a 75-order interrupted upload resumed into the same batch with new leads excluded; preview build clean. Existing batches untouched; no real shipments sent. Publish/refresh required for the live page.
+
 # Roadmap — Orders review breakdown and stable counts
 - [x] Added mutually exclusive untouched/opened-uncalled, retry, due/scheduled callback, issue-hold and other totals for the exact Under Review set.
 - [x] Migration 0117 replaces count ID downloads/store waterfalls with one access-checked aggregate; preferences and fresh counts load before totals appear, list responses cannot overwrite newer filters, and Confirmed waits for Onway exclusions. Existing account display rules preserved.

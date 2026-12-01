@@ -1,5 +1,7 @@
 # src/lib rules
 
+- Interrupted Onway sends retain their batch ID, original selection/tags and cumulative results in the shared sender; continuation uses `chunkBody` with those totals, so short requests never become separate label batches.
+
 - Automatic gifts use `freeGiftOffers` and `buildFreeGiftItems` in shared checkout; scratch reveals never gate gift eligibility, so skipping them cannot remove the zero-price warehouse gift line.
 
 - Orders tab counts and review categories use one `admin_order_counts` snapshot with existing Orders access and server-side store resolution; wait for saved preferences/modifiers, preserve presentation ID scope and reconcile rounding, so preliminary or truncated counts never flash on reload.
