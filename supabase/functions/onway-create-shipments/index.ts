@@ -4,7 +4,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { proxyFetch } from "../_shared/proxyFetch.ts";
 import { sendTelegramMessage } from "../_shared/telegram.ts";
 import { onwayBatchCounts } from "../_shared/telegramAlertPolicy.ts";
-import { heldReasons, reviewState, classifyOnwayReply } from "../_shared/onwayReview.ts";
+import { heldReasons, reviewState, classifyOnwayReply, isPreConnectProxyError } from "../_shared/onwayReview.ts";
 import { cityKey } from "../_shared/onwayRegions.ts";
 import { finalizeOnwaySent, type FinalizeEntry } from "../_shared/onwayFulfill.ts";
 import { fetchAndStoreOnwayLabels } from "../_shared/onwayLabels.ts";
@@ -296,6 +296,24 @@ Deno.serve(async (req) => {
       const state=classifyOnwayReply(status,raw,tracking);
       const ok = !err && state==="sent";
       await logCall({ order_id: b.order.id, endpoint: "api/order/add", request_masked: maskPayload(b.payload), http_status: status, response_raw: raw, parsed_tracking: tracking, error_message: err });
+      // Pre-connect proxy failure (e.g. QuotaGuard 407): request never reached Onway.
+      // Restore the order's pre-claim state and abort the batch instead of locking every order as "unclear".
+      if (status === null && isPreConnectProxyError(err)) {
+        const wasRetry = Boolean(b.order.onway_sent_at);
+        await supabase.from("orders").update({
+          onway_sent_at: wasRetry ? b.order.onway_sent_at : null,
+          onway_api_status: wasRetry ? b.order.onway_api_status : null,
+          onway_error_text: wasRetry ? b.order.onway_error_text : null,
+        }).eq("id", b.order.id);
+        if (wasRetry) {
+          await supabase.from("onway_order_reviews").update({ retry_permitted: true }).eq("order_id", b.order.id);
+        }
+        return json({
+          error: "Static-IP proxy (QuotaGuard) rejected authentication. No shipments were sent to Onway — check QuotaGuard billing/account or the QUOTAGUARD_URL secret.",
+          proxy_error: err,
+          sent_count: results.filter((r) => r.ok).length,
+        }, 502);
+      }
       // onway_sent_at stays set even on failure: Onway may have created it anyway.
       await supabase.from("orders").update({
         onway_api_status: ok ? "sent" : "unclear", onway_error_text:ok?null:(err || raw.slice(0,2000) || `HTTP ${status}`), ...(ok && tracking ? { onway_tracking: tracking } : {}),

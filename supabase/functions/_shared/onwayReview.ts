@@ -23,3 +23,14 @@ export function classifyOnwayReply(status: number | null, raw: string, tracking:
   if (!status || status < 200 || status >= 300 || !tracking) return "unclear";
   try { const j = JSON.parse(raw); if (j.error || j.errors || j.success === false || j.status === "error" || j.status === false) return "unclear"; return "sent"; } catch { return "unclear"; }
 }
+
+/**
+ * True ONLY when the call failed before opening a connection to Onway
+ * (local proxy config missing or QuotaGuard HTTP 407 on CONNECT).
+ * Never matches timeouts, resets, or provider errors that may have reached Onway.
+ */
+export function isPreConnectProxyError(err: string | null | undefined): boolean {
+  if (!err) return false;
+  return /QUOTAGUARD_URL is not configured/i.test(err)
+    || /client error \(Connect\):\s*proxy authentication required/i.test(err);
+}

@@ -25,7 +25,11 @@ interface SendResult { order_id: string; order_number: string; ok: boolean; trac
 
 async function callFn(body: Record<string, unknown>) {
   const { data, error } = await supabase.functions.invoke("onway-create-shipments", { body });
-  if (error) throw error;
+  if (error) {
+    let msg = error.message;
+    try { const j = await (error as any).context?.json?.(); if (j?.error) msg = j.error; } catch { /* keep generic */ }
+    throw new Error(msg);
+  }
   if (data?.error) throw new Error(data.error);
   return data;
 }
