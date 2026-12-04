@@ -32,6 +32,8 @@ describe("idempotency", () => {
     expect(canFinalize({ id: "a", is_fulfilled: false }, "T1", new Set())).toBe(true);
     expect(canFinalize({ id: "a", is_fulfilled: true }, "T1", new Set())).toBe(false);
     expect(canFinalize({ id: "a", is_fulfilled: false }, "T1", new Set(["a"]))).toBe(false);
+    expect(canFinalize({ id: "a", is_fulfilled: false }, "T1", new Set(["a:T1"]))).toBe(false);
+    expect(canFinalize({ id: "a", is_fulfilled: false }, "T2", new Set(["a:T1"]))).toBe(true);
     expect(canFinalize({ id: "a", is_fulfilled: false }, " ", new Set())).toBe(false);
   });
   it("API-sent or unclear orders are excluded from Excel export", () => {

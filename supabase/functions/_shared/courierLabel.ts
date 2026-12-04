@@ -79,9 +79,10 @@ export function tbilisiStamp(now: Date = new Date()): string {
 export const apiBatchName = (n: number, now: Date = new Date()) => `Onway API · ${tbilisiStamp(now)} · ${n} orders`;
 export const reviewBatchName = (now: Date = new Date()) => `Onway API review · ${tbilisiDateIso(now)}`;
 
-/** An API-sent order may be fulfilled/batched only once. */
-export function canFinalize(order: { id: string; is_fulfilled?: boolean | null }, tracking: string | null | undefined, appliedOrderIds: Set<string>): boolean {
-  return !!String(tracking || "").trim() && !order.is_fulfilled && !appliedOrderIds.has(order.id);
+/** An API-sent order may be fulfilled/batched once per tracking number (allows re-sent orders with a new tracking). */
+export function canFinalize(order: { id: string; is_fulfilled?: boolean | null }, tracking: string | null | undefined, appliedKeys: Set<string>): boolean {
+  const t = String(tracking || "").trim();
+  return !!t && !order.is_fulfilled && !appliedKeys.has(order.id) && !appliedKeys.has(`${order.id}:${t}`);
 }
 
 /** Excel export must never include an order already sent (or possibly sent) via the API. */

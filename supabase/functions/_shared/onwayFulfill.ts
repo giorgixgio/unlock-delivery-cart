@@ -24,8 +24,14 @@ export async function finalizeOnwaySent(
   // Idempotency: fresh fulfilment state + already-applied staging rows.
   const { data: fresh } = await supabase.from("orders").select("id, is_fulfilled").in("id", ids);
   const freshMap = new Map((fresh || []).map((o: any) => [o.id, o]));
-  const { data: appliedRows } = await supabase.from("import_staging_rows").select("matched_order_id").eq("applied", true).in("matched_order_id", ids);
-  const applied = new Set<string>((appliedRows || []).map((r: any) => String(r.matched_order_id)));
+  const { data: appliedRows } = await supabase
+    .from("import_staging_rows")
+    .select("matched_order_id, tracking_number")
+    .eq("applied", true)
+    .in("matched_order_id", ids);
+  const applied = new Set<string>(
+    (appliedRows || []).map((r: any) => `${String(r.matched_order_id)}:${String(r.tracking_number || "").trim()}`),
+  );
   const todo = entries.filter((e) => {
     const ok = canFinalize({ id: e.order.id, is_fulfilled: (freshMap.get(e.order.id) as any)?.is_fulfilled ?? e.order.is_fulfilled }, e.tracking, applied);
     if (!ok) out.skipped_ids.push(e.order.id);
