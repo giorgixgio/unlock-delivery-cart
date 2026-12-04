@@ -45,7 +45,6 @@ import SingleUpsellSheet from "@/components/landing/SingleUpsellSheet";
 import { getSingleUpsellOffer } from "@/lib/singleUpsellOffers";
 import OnePlusOneOffer from "@/components/landing/OnePlusOneOffer";
 import FreeGiftCard from "@/components/landing/FreeGiftCard";
-import DanaGiftReveal from '@/components/landing/DanaGiftReveal';
 import { getFreeGiftOffer } from "@/lib/freeGiftOffers";
 import { activateScratchGift, readScratch, scratchGiftEligible } from "@/lib/scratchGift";
 import { useScratchTrigger } from "@/hooks/useScratchTrigger";
@@ -271,9 +270,7 @@ const GenericLanding = ({
   const badges = getDemoBadges(product.id);
 
   const [selectedQty, setSelectedQty] = useState(1);
-  const [danaScratchShown, setDanaScratchShown] = useState(false);
-  useEffect(() => { setDanaScratchShown(false); }, [product.sku]);
-  const showGiftBlocks = !!giftOffer && !!giftProduct && (product.sku !== 'dana' || danaScratchShown);
+  const showGiftBlocks = !!giftOffer && !!giftProduct;
   // Scratch-card +1 gift (wood disc only; never test SKUs). Persisted per visitor.
   const scratchEligible = scratchGiftEligible(product.sku) && !cameraPresentation && !satoriPresentation && !keratinPresentation;
   const genericScratch = scratchEligible && !woodPresentation;
@@ -494,17 +491,7 @@ const GenericLanding = ({
 
         {/* Pre-selected free gift */}
         {giftOffer && giftProduct && (
-          product.sku === 'dana' ? (
-            <DanaGiftReveal
-              offer={giftOffer}
-              giftProduct={giftProduct}
-              modalOpen={codOpen || bumpOpen || addressOpen || doneOpen || singleUpsellOpen || upsellOpen}
-              revealed={danaScratchShown}
-              onReveal={() => setDanaScratchShown(true)}
-            />
-          ) : (
-            <FreeGiftCard offer={giftOffer} giftProduct={giftProduct} />
-          )
+          <FreeGiftCard offer={giftOffer} giftProduct={giftProduct} />
         )}
 
         {/* SKU-002 urgency hook + delivery separator + promo creative */}
