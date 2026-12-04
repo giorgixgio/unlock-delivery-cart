@@ -8,8 +8,10 @@
 export interface ProductDemoMedia {
   /** Animated demo image or video URL. */
   src: string;
-  /** Use the native video player for WebM clips. */
+  /** Use the native video player for video clips. */
   type?: "video";
+  /** Silent, non-interactive autoplay loop without player controls. */
+  passiveVideo?: boolean;
   /** Short Georgian caption shown under the clip. */
   caption: string;
   /** Optional small eyebrow label above the caption. */
@@ -27,6 +29,7 @@ import woodDiscGrinder from "@/assets/wood-disc-grinder.mp4.asset.json";
 import sku0008FabricShaverDemo from "@/assets/sku0008-fabric-shaver-demo.webp.asset.json";
 import danaPeelerDemo from "@/assets/dana-peeler-demo.mp4.asset.json";
 import danaPeelerComparison from "@/assets/dana-peeler-comparison-small.webp.asset.json";
+import stikeriDemo from "@/assets/stikeri-demo-web.mp4.asset.json";
 
 const NOZZLE_DEMO: ProductDemoMedia = {
   src: sku0019Demo.url,
@@ -41,6 +44,13 @@ const SHOWERHEAD_DEMO: ProductDemoMedia = {
 };
 
 const DEMO_MEDIA: Record<string, ProductDemoMedia> = {
+  stikeri: {
+    src: stikeriDemo.url,
+    type: "video",
+    passiveVideo: true,
+    eyebrow: "როგორ მუშაობს",
+    caption: "ნახეთ მობილურის სტიკერის გამოყენება ვიდეოში",
+  },
   // Pet-hair laundry collector — demo of placing it in the washing machine
   "316": {
     src: "/images/sku316-demo.webp",

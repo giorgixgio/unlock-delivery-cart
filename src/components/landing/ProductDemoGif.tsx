@@ -33,13 +33,20 @@ const ProductDemoGif = ({ sku }: ProductDemoGifProps) => {
             <video
               src={media.src}
               aria-label={media.caption}
-              className="h-full w-full object-contain"
+              className={media.passiveVideo ? "pointer-events-none block h-full w-full object-contain" : "h-full w-full object-contain"}
               autoPlay
               muted
               loop
               playsInline
-              controls
-              preload="metadata"
+              controls={!media.passiveVideo}
+              disablePictureInPicture={media.passiveVideo}
+              disableRemotePlayback={media.passiveVideo}
+              preload={media.passiveVideo ? "auto" : "metadata"}
+              onLoadedData={media.passiveVideo ? (event) => {
+                const video = event.currentTarget;
+                video.muted = true;
+                void video.play().catch(() => {});
+              } : undefined}
             />
           ) : (
             <img
