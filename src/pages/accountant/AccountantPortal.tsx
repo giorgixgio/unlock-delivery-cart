@@ -12,6 +12,7 @@ import AccountantOrdersTab, {
   type OrderSortCol,
 } from "@/components/accountant/AccountantOrdersTab";
 import AccountantSkuTab, { type AccountantSkuRow } from "@/components/accountant/AccountantSkuTab";
+import AccountantGiftItemsCard from "@/components/accountant/AccountantGiftItemsCard";
 import { getInvoiceProductName, getInvoiceNamesSummary } from "@/lib/accountantInvoiceNames";
 import {
   type AccountantFilters,
@@ -25,6 +26,7 @@ import {
 const EMPTY_KPIS: SummaryKpis = {
   delivered_orders: 0,
   units_sold: 0,
+  gift_units: 0,
   onway_fees: 0,
   failed_orders: 0,
   failed_delivery_fees: 0,
@@ -57,7 +59,9 @@ const AccountantPortal = () => {
   const [skuRows, setSkuRows] = useState<AccountantSkuRow[]>([]);
   const [skuTotalNet, setSkuTotalNet] = useState(0);
   const [skuTotalUnits, setSkuTotalUnits] = useState(0);
+  const [skuTotalGiftUnits, setSkuTotalGiftUnits] = useState(0);
   const [skuLoading, setSkuLoading] = useState(false);
+  const [refreshTick, setRefreshTick] = useState(0);
 
   // Export states
   const [exportingOrders, setExportingOrders] = useState(false);
@@ -103,7 +107,7 @@ const AccountantPortal = () => {
     return () => {
       cancelled = true;
     };
-  }, [filters.from, filters.to, filters.groupBy, filters.store, filters.source, debouncedSku, invalidRange]);
+  }, [filters.from, filters.to, filters.groupBy, filters.store, filters.source, debouncedSku, invalidRange, refreshTick]);
 
   // Load paginated orders when Orders tab is active
   useEffect(() => {
@@ -135,7 +139,7 @@ const AccountantPortal = () => {
     return () => {
       cancelled = true;
     };
-  }, [tab, filters.from, filters.to, filters.store, filters.source, debouncedSku, sortBy, sortDir, page, invalidRange]);
+  }, [tab, filters.from, filters.to, filters.store, filters.source, debouncedSku, sortBy, sortDir, page, invalidRange, refreshTick]);
 
   // Load By-SKU when SKU tab is active
   useEffect(() => {
@@ -158,17 +162,19 @@ const AccountantPortal = () => {
           rows?: AccountantSkuRow[];
           total_net_payout?: number;
           total_units?: number;
+          total_gift_units?: number;
         };
         setSkuRows(parsed.rows ?? []);
         setSkuTotalNet(parsed.total_net_payout ?? 0);
         setSkuTotalUnits(parsed.total_units ?? 0);
+        setSkuTotalGiftUnits(parsed.total_gift_units ?? 0);
       }
       setSkuLoading(false);
     })();
     return () => {
       cancelled = true;
     };
-  }, [tab, filters.from, filters.to, filters.store, filters.source, debouncedSku, invalidRange]);
+  }, [tab, filters.from, filters.to, filters.store, filters.source, debouncedSku, invalidRange, refreshTick]);
 
   const handleSort = (col: OrderSortCol) => {
     if (sortBy === col) {
@@ -209,6 +215,7 @@ const AccountantPortal = () => {
       "SKU(s)",
       "Product title(s)",
       "Invoice product name(s) (customs)",
+      "Gift",
       "Units",
       "Onway fee",
       "Delivered net payout (includes pending)",
@@ -222,6 +229,7 @@ const AccountantPortal = () => {
       r.skus_summary,
       r.titles_summary,
       getInvoiceNamesSummary(r.skus_summary, r.titles_summary),
+      r.is_gift ? "yes" : "no",
       String(r.units),
       r.onway_fee === null ? "" : Number(r.onway_fee),
       Number(r.net_payout),
@@ -249,15 +257,17 @@ const AccountantPortal = () => {
       sku: string;
       title: string;
       qty: number;
+      is_gift?: boolean;
       attributed_amount: number;
     }>) ?? [];
-    const headers = ["Tracking number", "Delivery date", "SKU", "Product title", "Invoice product name (customs)", "Qty", "Attributed delivered net payout (includes pending)"];
+    const headers = ["Tracking number", "Delivery date", "SKU", "Product title", "Invoice product name (customs)", "Gift", "Qty", "Attributed delivered net payout (includes pending)"];
     const csvRows = items.map((it) => [
       it.tracking_number,
       it.sale_date,
       it.sku,
       it.title,
       getInvoiceProductName(it.sku, it.title) ?? "Not in import document",
+      it.is_gift ? "yes" : "no",
       String(it.qty),
       Number(it.attributed_amount),
     ]);
@@ -267,6 +277,7 @@ const AccountantPortal = () => {
   const kpiCards = [
     { label: "Delivered orders", value: kpis.delivered_orders.toLocaleString() },
     { label: "Units sold", value: kpis.units_sold.toLocaleString() },
+    { label: "Gift units", value: (kpis.gift_units ?? 0).toLocaleString() },
     { label: "Delivered fees", value: formatMoney(kpis.onway_fees) },
     {
       label: "Failed delivery fees",
@@ -317,6 +328,8 @@ const AccountantPortal = () => {
         ))}
       </div>
 
+      <AccountantGiftItemsCard onChanged={() => setRefreshTick((n) => n + 1)} />
+
       {/* Tabs */}
       <Tabs value={tab} onValueChange={(v) => setTab(v as "summary" | "orders" | "sku")}>
         <TabsList>
@@ -359,6 +372,7 @@ const AccountantPortal = () => {
             rows={skuRows}
             totalNetPayout={skuTotalNet}
             totalUnits={skuTotalUnits}
+            totalGiftUnits={skuTotalGiftUnits}
             from={filters.from}
             to={filters.to}
             loading={skuLoading}

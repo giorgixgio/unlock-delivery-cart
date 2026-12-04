@@ -4,6 +4,7 @@ import { formatMoney } from "@/lib/accountantUtils";
 import { getInvoiceNamesSummary } from "@/lib/accountantInvoiceNames";
 
 export interface AccountantOrderRow {
+  row_key?: string;
   shipment_id: string;
   sale_date: string;
   payout_date: string;
@@ -16,6 +17,7 @@ export interface AccountantOrderRow {
   units: number;
   onway_fee: number | null;
   net_payout: number;
+  is_gift?: boolean;
 }
 
 export type OrderSortCol =
@@ -126,6 +128,7 @@ const AccountantOrdersTab = ({
               <th className="text-left px-3 py-2.5 font-semibold whitespace-nowrap">SKU(s)</th>
               <th className="text-left px-3 py-2.5 font-semibold">Product title(s)</th>
               <th className="text-left px-3 py-2.5 font-semibold">Invoice product name(s) (customs)</th>
+              <th className="text-left px-3 py-2.5 font-semibold whitespace-nowrap">Gift</th>
               <SortHeader col="units" label="Units" align="right" />
               <SortHeader col="onway_fee" label="Onway fee" align="right" />
               <SortHeader col="net_payout" label="Delivered net (includes pending)" align="right" />
@@ -134,13 +137,16 @@ const AccountantOrdersTab = ({
           <tbody>
             {rows.length === 0 ? (
               <tr>
-                <td colSpan={11} className="px-3 py-8 text-center text-muted-foreground">
+                <td colSpan={12} className="px-3 py-8 text-center text-muted-foreground">
                   {loading ? "Loading..." : "No delivered shipments match these filters."}
                 </td>
               </tr>
             ) : (
               rows.map((r) => (
-                <tr key={r.shipment_id} className="border-t border-border hover:bg-muted/30">
+                <tr
+                  key={r.row_key ?? `${r.shipment_id}-${r.is_gift ? "gift" : "paid"}`}
+                  className={`border-t border-border hover:bg-muted/30 ${r.is_gift ? "bg-muted/20" : ""}`}
+                >
                   <td className="px-3 py-2 whitespace-nowrap tabular-nums">{r.sale_date}</td>
                   <td className="px-3 py-2 whitespace-nowrap tabular-nums text-muted-foreground">{r.payout_date}</td>
                   <td className="px-3 py-2 whitespace-nowrap font-mono text-xs">{r.tracking_number}</td>
@@ -151,6 +157,15 @@ const AccountantOrdersTab = ({
                     {r.titles_summary}
                   </td>
                   <td className="px-3 py-2 min-w-[240px]">{getInvoiceNamesSummary(r.skus_summary, r.titles_summary)}</td>
+                  <td className="px-3 py-2 whitespace-nowrap text-xs">
+                    {r.is_gift ? (
+                      <span className="inline-block px-1.5 py-0.5 rounded bg-primary/10 text-primary font-medium">
+                        Yes
+                      </span>
+                    ) : (
+                      <span className="text-muted-foreground">No</span>
+                    )}
+                  </td>
                   <td className="px-3 py-2 text-right tabular-nums">{r.units}</td>
                   <td className="px-3 py-2 text-right tabular-nums text-muted-foreground">
                     {r.onway_fee === null ? "—" : formatMoney(r.onway_fee)}

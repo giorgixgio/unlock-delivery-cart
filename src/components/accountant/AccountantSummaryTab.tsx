@@ -21,6 +21,7 @@ export interface SummaryPeriodRow {
   period_label: string;
   orders: number;
   units: number;
+  gift_units?: number;
   onway_fees: number;
   failed_orders: number;
   failed_fees: number;
@@ -31,6 +32,7 @@ export interface SummaryPeriodRow {
 export interface SummaryKpis {
   delivered_orders: number;
   units_sold: number;
+  gift_units?: number;
   onway_fees: number;
   failed_orders: number;
   failed_delivery_fees: number;
