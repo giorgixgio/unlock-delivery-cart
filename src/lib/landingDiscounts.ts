@@ -29,10 +29,13 @@ export function getDiscountedTotal(basePrice: number, qty: number, sku?: string)
   return roundLandingSubtotal(raw, sku);
 }
 
+/** SKUs whose quantity totals are always rounded UP to the next whole GEL. */
+const CEIL_QUANTITY_SKUS = new Set(['testdana', 'dana', 'stikeri']);
+
 /** Shared offer/checkout rounding, including custom discounts such as 1+1. */
 export function roundLandingSubtotal(raw: number, sku?: string): number {
   const total = Math.round(raw * 100) / 100;
-  return sku === 'testdana' || sku === 'dana' ? Math.ceil(total) : total;
+  return sku && CEIL_QUANTITY_SKUS.has(String(sku)) ? Math.ceil(total) : total;
 }
 
 /** Returns the undiscounted (original) total. */

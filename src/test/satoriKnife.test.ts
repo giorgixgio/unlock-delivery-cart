@@ -64,6 +64,15 @@ describe('SATORI knife landing', () => {
       roundLandingSubtotal(49 * qty * (1 - getQtyDiscountPct(qty, 'testdana') / 100), 'testdana'), 6).subtotal))
       .toEqual([49, 79, 96]);
   });
+  it('stikeri rounds quantity totals up to 24/39/47', () => {
+    expect([1, 2, 3].map(qty => getDiscountedTotal(24, qty, 'stikeri'))).toEqual([24, 39, 47]);
+  });
+  it('stikeri checkout preserves 24/39/47 subtotals and adds 6 GEL delivery', () => {
+    const amounts = [1, 2, 3].map(qty => normalizeOrderAmounts(
+      roundLandingSubtotal(24 * qty * (1 - getQtyDiscountPct(qty, 'stikeri') / 100), 'stikeri'), 6));
+    expect(amounts.map(a => a.subtotal)).toEqual([24, 39, 47]);
+    expect(amounts.map(a => a.total)).toEqual([30, 45, 53]);
+  });
   it('other products retain their existing fractional quantity prices', () => {
     expect([1, 2, 3].map(qty => getDiscountedTotal(29, qty, '002'))).toEqual([29, 46.4, 56.55]);
   });
