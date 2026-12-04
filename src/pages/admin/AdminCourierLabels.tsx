@@ -21,7 +21,9 @@ import {
 } from "@/components/CourierLabel";
 import {
   expandOrdersToLabels,
+  groupCourierLabelRows,
   type CourierLabelRenderItem,
+  type LabelGroupResult,
   type OnwayLabelDataRow,
 } from "@/lib/onwayLabelView";
 import { buildTagsForRounds, downloadItemTagsPdf, type RoundUnit } from "@/components/ItemTags";
@@ -109,20 +111,7 @@ interface UploadBatch {
   store: string | null;
 }
 
-interface LabelGroup {
-  key: string;
-  title: string;
-  rows: Row[];
-  /** parsed slot number per order id — only for round groups */
-  slotByOrder?: Map<string, number>;
-}
-
-/** Parses the "[R##-##] ..." prefix stamped on the physical slip. */
-function parseRoundSlot(text: string | null | undefined): { round: number; slot: number } | null {
-  const m = /^\s*\[R(\d+)-(\d+)\]/.exec(text || "");
-  if (!m) return null;
-  return { round: Number(m[1]), slot: Number(m[2]) };
-}
+type LabelGroup = LabelGroupResult<Row>;
 
 type ActionKind = "pdf" | "tags" | "finish" | "opened" | "archived";
 
@@ -713,63 +702,9 @@ export default function AdminCourierLabels() {
     }
 
     if (isStale()) return;
-
-    // Representative SKU for singles sorting (alphabetically smallest SKU).
-    const repSku = (id: string) => {
-      const s = skuSet.get(id);
-      if (!s || s.size === 0) return "";
-      return Array.from(s).sort()[0];
-    };
-
-    const singles: Row[] = [];
-    const byRound = new Map<number, { row: Row; slot: number }[]>();
-    const bad: Row[] = [];
-    for (const r of list) {
-      const parsed = parseRoundSlot(r.courier_label_text);
-      if (parsed) {
-        const arr = byRound.get(parsed.round) || [];
-        arr.push({ row: r, slot: parsed.slot });
-        byRound.set(parsed.round, arr);
-        continue;
-      }
-      // Skip 0.00 GEL orders in the singles lane — nothing to collect on delivery.
-      if (Number((r as any).total ?? 0) <= 0) continue;
-      singles.push(r);
-      const orderSkus = Array.from(skuSet.get(r.id) || []);
-      // Orders with 2 or fewer distinct SKUs are single-lane by design (the
-      // slip prints both SKUs), so a missing round code is expected, not an
-      // error. Only 3+ distinct SKUs need a round code.
-      if (orderSkus.length > 2) bad.push(r);
-    }
-    if (isStale()) return;
+    const { groups: next, unmatched: bad } = groupCourierLabelRows(list, skuSet);
     setUnmatched(bad);
-
-    // Singles: cluster 1-distinct-SKU orders first, then 2-distinct-SKU
-    // (bundles/gifts/offers) as a contiguous block. Within each block, sort by
-    // representative SKU ascending so same-SKU orders stack together.
-    const distinctCount = (id: string) => skuSet.get(id)?.size ?? 0;
-    singles.sort((a, b) => {
-      const dc = distinctCount(a.id) - distinctCount(b.id);
-      if (dc) return dc;
-      return repSku(a.id).localeCompare(repSku(b.id));
-    });
-
-    const next: LabelGroup[] = [];
-    if (singles.length > 0) next.push({ key: "singles", title: "Singles", rows: singles });
-
-    Array.from(byRound.keys())
-      .sort((a, b) => a - b)
-      .forEach((roundNum) => {
-        const entries = (byRound.get(roundNum) || []).sort((a, b) => a.slot - b.slot);
-        next.push({
-          key: `round-${roundNum}`,
-          title: `Round ${roundNum}`,
-          rows: entries.map((e) => e.row),
-          slotByOrder: new Map(entries.map((e) => [e.row.id, e.slot])),
-        });
-      });
-
-    if (!isStale()) setGroups(next.filter((g) => g.rows.length > 0));
+    setGroups(next);
   };
 
 
@@ -1233,9 +1168,8 @@ export default function AdminCourierLabels() {
                 return (
                   <div className="rounded-md border border-amber-500/50 bg-amber-500/10 p-3 text-xs text-amber-700 dark:text-amber-300">
                     Loaded {rows.length} orders, but none belong to the selected store.{" "}
-                    {storeSplit[other] > 0
-                      ? `${storeSplit[other]} of them belong to ${otherLabel} — switch the store above to print them.`
-                      : "They may all be ₾0-total orders, which are excluded from printing by design."}
+                    {storeSplit[other] > 0 &&
+                      `${storeSplit[other]} of them belong to ${otherLabel} — switch the store above to print them.`}
                   </div>
                 );
               }

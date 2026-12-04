@@ -6,6 +6,7 @@ import {
   formatLabelDate,
   formatQtyLine,
   formatTrackingLine,
+  groupCourierLabelRows,
   type BaseLabelOrderInput,
   type OnwayLabelDataRow,
 } from "@/lib/onwayLabelView";
@@ -122,5 +123,24 @@ describe("OnWay label view mapping", () => {
     expect(formatTrackingLine("106163719", null)).toBe("#106163719");
     expect(formatQtyLine(1, 1, 2)).toBe("1 (ყუთი 1/2)");
     expect(formatQtyLine(1, 1, 1)).toBe("1");
+  });
+
+  it("includes 0 GEL orders in Singles print group", () => {
+    const rows = [
+      { id: "zero-rep", courier_label_text: "[S-0019] 002 - 1", total: 0 },
+      { id: "paid-1", courier_label_text: "[S-0020] 002 - 1", total: 35 },
+      { id: "round-zero", courier_label_text: "[R01-02] 002 - 1, 003 - 1", total: 0 },
+    ];
+    const skuSet = new Map<string, Set<string>>([
+      ["zero-rep", new Set(["002"])],
+      ["paid-1", new Set(["002"])],
+      ["round-zero", new Set(["002", "003"])],
+    ]);
+    const { groups, unmatched } = groupCourierLabelRows(rows, skuSet);
+    expect(unmatched).toHaveLength(0);
+    const singles = groups.find((g) => g.key === "singles");
+    expect(singles?.rows.map((r) => r.id)).toEqual(["zero-rep", "paid-1"]);
+    const round1 = groups.find((g) => g.key === "round-1");
+    expect(round1?.rows.map((r) => r.id)).toEqual(["round-zero"]);
   });
 });
