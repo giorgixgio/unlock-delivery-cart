@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Loader2, Phone, CheckCircle2, Check, Gift } from "lucide-react";
 import { Product } from "@/lib/constants";
 import { buildScratchGiftItems, scratchGiftEligible, SCRATCH_PROMO } from "@/lib/scratchGift";
-import { buildFreeGiftItems, isDanaGiftReady } from '@/lib/freeGiftOffers';
+import { buildFreeGiftItems, getFreeGiftOffer } from '@/lib/freeGiftOffers';
 import { linkScratchLead, metaAllowedForPhone, noteTesterPhone, isTesterPhone } from "@/lib/scratchLeads";
 import { formatGePhone } from "./ScratchPhoneLine";
 import { submitCustomerOrder } from "@/lib/orderService";
@@ -58,11 +58,13 @@ const CODFormModal = ({
   landingVariant,
   onPhoneOrderCreated,
   onDuplicateBlocked,
-  giftProduct,
+  giftProduct: configuredGiftProduct,
   freeShipping = false,
   scratchGift = false,
   oneTapPhone = "",
 }: CODFormModalProps) => {
+  // Only current offers can add a gift, even if a caller retains an old product.
+  const giftProduct = getFreeGiftOffer(product.sku) ? configuredGiftProduct : null;
   const bonusActive = scratchGift && scratchGiftEligible(product.sku);
 
   const [phone, setPhone] = useState("");
@@ -125,10 +127,6 @@ const CODFormModal = ({
   }, [open, oneTap]);
 
   const handleSubmit = async (override?: string) => {
-    if (!isDanaGiftReady(product.sku, giftProduct)) {
-      setError('საჩუქარი იტვირთება — გთხოვ, სცადო ხელახლა');
-      return;
-    }
     setTouched(true);
     const submitPhone = override && isValidGeorgianMobile(override) ? override : cleanedPhone;
     if (!isValidGeorgianMobile(submitPhone)) {
@@ -372,7 +370,7 @@ const CODFormModal = ({
 
             <Button
               onClick={() => handleSubmit()}
-              disabled={submitting || !isValid || !isDanaGiftReady(product.sku, giftProduct)}
+              disabled={submitting || !isValid}
               className="w-full h-14 text-lg font-bold rounded-xl bg-success hover:bg-success/90 text-success-foreground"
               size="lg"
             >

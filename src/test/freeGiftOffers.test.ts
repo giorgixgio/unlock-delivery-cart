@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { buildFreeGiftItems, getFreeGiftOffer, isDanaGiftReady, isGiftPairSkuSet } from "@/lib/freeGiftOffers";
+import { buildFreeGiftItems, getFreeGiftOffer, isGiftPairSkuSet } from "@/lib/freeGiftOffers";
 import type { Product } from '@/lib/constants';
 
-describe('dana unconditional gift', () => {
-  it('resolves bin 0012_1 to the bottle cutter SKU for dana only', () => {
-    expect(getFreeGiftOffer('dana')?.giftSku).toBe('G888-T4656-0012');
+describe('dana gift offer removed', () => {
+  it('has no free gift for dana or its test SKU', () => {
+    expect(getFreeGiftOffer('dana')).toBeNull();
     expect(getFreeGiftOffer('testdana')).toBeNull();
   });
   it('adds one real zero-price gift without scratch or phone state', () => {
@@ -13,11 +13,11 @@ describe('dana unconditional gift', () => {
     expect(gift.price).toBe(24);
     expect(buildFreeGiftItems(null)).toEqual([]);
   });
-  it('does not let early checkout omit danas promised bottle cutter', () => {
-    expect(isDanaGiftReady('dana', null)).toBe(false);
-    expect(isDanaGiftReady('dana', { sku: 'other' } as Product)).toBe(false);
-    expect(isDanaGiftReady('dana', { sku: 'G888-T4656-0012' } as Product)).toBe(true);
-    expect(isDanaGiftReady('testdana', null)).toBe(true);
+  it('does not classify dana and the bottle cutter as a gift pair', () => {
+    expect(isGiftPairSkuSet(['dana', 'G888-T4656-0012'])).toBe(false);
+  });
+  it('prints only purchased dana units without a free bottle cutter', () => {
+    expect(skuWithQtyText([{ sku: 'dana', quantity: 2 }], { dana: 'DANA', 'G888-T4656-0012': '0012_1' })).toBe('DANA - 2');
   });
 });
 

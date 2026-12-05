@@ -453,18 +453,6 @@ const GenericLanding = ({
             )}
           </div>
           {onePlusOneEnabled && <NewYearOfferTimer />}
-          {product.sku === 'dana' && showGiftBlocks && (
-            <div className="mt-2.5 flex items-center gap-2.5 rounded-xl border border-success/40 bg-success/10 px-3 py-2">
-              <img src={giftProduct.image} alt={giftProduct.title} className="h-9 w-9 shrink-0 rounded-lg border border-border object-cover bg-muted" />
-              <div className="min-w-0 flex-1">
-                <p className="flex items-center gap-1 text-xs font-extrabold text-success">
-                  <Gift className="h-3.5 w-3.5 shrink-0" />
-                  <span className="truncate">+ საჩუქარი: {giftProduct.title}</span>
-                </p>
-                <p className="text-[11px] font-semibold text-muted-foreground">უფასოდ შეკვეთასთან ერთად · <span className="font-extrabold text-success">0 ₾</span></p>
-              </div>
-            </div>
-          )}
           {genericScratch && scratchActive && (
             <p className="mt-2 inline-flex rounded-full bg-success px-3 py-1 text-sm font-black text-success-foreground">🎁 საჩუქარი დამატებულია: +1 ცალი უფასოდ</p>
           )}

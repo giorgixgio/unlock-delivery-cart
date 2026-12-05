@@ -23,13 +23,6 @@ export interface FreeGiftOffer {
 }
 
 export const FREE_GIFT_OFFERS: Record<string, FreeGiftOffer> = {
-  dana: {
-    // Owner's 0012_1 is the picking bin, not the catalog SKU.
-    giftSku: 'G888-T4656-0012',
-    label: 'საჩუქარი',
-    headline: 'საჩუქარი ყველა შეკვეთაზე',
-    bullets: ['შუშის ბოთლების საჭრელი — საჩუქრად', 'იმავე ამანათში — დამატებითი გადასახადის გარეშე'],
-  },
   "002": {
     giftSku: "stikeri",
     valueGel: 24,
@@ -210,6 +203,3 @@ export function buildFreeGiftItems(giftProduct?: Product | null): CartItem[] {
   return giftProduct ? [{ product: { ...giftProduct, price: 0 }, quantity: 1, isGift: true }] : [];
 }
 
-export function isDanaGiftReady(sku: string | null | undefined, giftProduct?: Product | null): boolean {
-  return sku !== 'dana' || giftProduct?.sku === FREE_GIFT_OFFERS.dana.giftSku;
-}
