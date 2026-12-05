@@ -1,6 +1,6 @@
 # Roadmap — Remove Dana free gift
 - [x] Removed the offer, landing gift blocks and stale checkout gift inclusion; 22 tests pass and mobile/desktop intercepted orders contain only paid Dana units, with no runtime errors and clean preview build.
-- [ ] Decide removal of gifts on existing unshipped orders — awaiting owner's answer.
+- [x] Owner approved existing-order cleanup: removed 62 zero-price bottle-cutter gift lines from currently unshipped Dana orders (including one merged order), logged each removal, preserved paid items/totals/statuses; no cached labels existed and future labels derive from remaining order items.
 
 # Roadmap — Courier API batch continuation
 - [x] Found published continuation resets totals/batch identity; preserved the original batch, selected orders, tags and cumulative results on both continuation buttons. Five regression tests pass, including a 75-order interrupted upload resumed into the same batch with new leads excluded; preview build clean. Existing batches untouched; no real shipments sent. Publish/refresh required for the live page.
