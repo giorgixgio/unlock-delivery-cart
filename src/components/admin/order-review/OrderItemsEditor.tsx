@@ -239,6 +239,7 @@ export default function OrderItemsEditor({ order, actor, saving, onChanged, onCr
       {order.order_items && order.order_items.filter((i) => !i.is_gift).length === 1 && (
         <LandingQtyDiscountActions
           demoApply={demo ? (qty) => { const item = order.order_items.find(i => !i.is_gift); if (item) void changeItemQty(item, qty); } : undefined}
+          basePrice={demo ? DEMO_PRODUCTS.find(p => p.sku === order.order_items.find(i => !i.is_gift)?.sku)?.price : undefined}
           orderId={order.id}
           items={order.order_items.filter((i) => !i.is_gift).map((it) => ({
             id: it.id, sku: it.sku, title: it.title, quantity: it.quantity,

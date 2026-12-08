@@ -1,9 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { Tag, Loader2 } from "lucide-react";
-import { getQtyDiscountPct, getDiscountedTotal } from "@/lib/landingDiscounts";
+import { getQtyDiscountPct, getDiscountedTotal, getLandingQtyOptions } from "@/lib/landingDiscounts";
 import { logSystemEvent } from "@/lib/systemEventService";
 import { normalizeOrderAmounts } from "@/lib/orderPricing";
 
@@ -17,7 +17,9 @@ interface Item {
 }
 
 interface Props {
-  demoApply?: (qty: 1 | 2 | 3) => void;
+  demoApply?: (qty: number) => void;
+  /** Catalog single-unit price, supplied by demo mode to avoid a database read. */
+  basePrice?: number;
   orderId: string;
   items: Item[];
   actor: string;
@@ -25,27 +27,59 @@ interface Props {
   onApplied: () => void;
 }
 
+/** Fallback only when the catalog price is unavailable; discounted lines cannot reliably be reversed after rounding. */
+const inferBasePrice = (item: Item) => {
+  const currentPct = getQtyDiscountPct(item.quantity, item.sku);
+  return currentPct > 0
+    ? Math.round((Number(item.unit_price) / (1 - currentPct / 100)) * 100) / 100
+    : Number(item.unit_price);
+};
+
 /**
- * One-click operator buttons that apply the /p/ landing quantity discount
- * (default 1=0%, 2=20%, 3=35%; per-SKU overrides apply) to a single-product order. Uses the current item's
- * unit_price at qty=1 as the base. For qty>1 it rewrites unit_price so
- * line_total matches the landing-page discounted total.
+ * One-click operator buttons that apply the same quantity offers shown on /p/ landings.
+ * The catalog's single-unit price is the base; reversing a discounted line would drift after rounding.
  */
-const LandingQtyDiscountActions = ({ orderId, items, actor, disabled, onApplied, demoApply }: Props) => {
+const LandingQtyDiscountActions = ({ orderId, items, actor, disabled, onApplied, demoApply, basePrice: providedBasePrice }: Props) => {
   const { toast } = useToast();
   const [busy, setBusy] = useState<number | null>(null);
+  const [resolvedBasePrice, setResolvedBasePrice] = useState<number | null>(providedBasePrice ?? null);
+  const item = items.length === 1 ? items[0] : null;
+  const isDemo = Boolean(demoApply);
 
-  if (items.length !== 1) return null;
-  const item = items[0];
+  useEffect(() => {
+    let cancelled = false;
+    if (!item) return () => { cancelled = true; };
+    const fallback = inferBasePrice(item);
+    if (providedBasePrice != null) {
+      setResolvedBasePrice(Number(providedBasePrice));
+      return () => { cancelled = true; };
+    }
+    if (isDemo) {
+      setResolvedBasePrice(fallback);
+      return () => { cancelled = true; };
+    }
 
-  // Infer base unit price: if a discount was previously applied, back it out.
-  const currentPct = getQtyDiscountPct(item.quantity, item.sku);
-  const basePrice =
-    currentPct > 0
-      ? Math.round((Number(item.unit_price) / (1 - currentPct / 100)) * 100) / 100
-      : Number(item.unit_price);
+    setResolvedBasePrice(null);
+    void (async () => {
+      const { data, error } = await supabase
+        .from("products")
+        .select("price")
+        .eq("sku", item.sku)
+        .limit(1)
+        .maybeSingle();
+      if (cancelled) return;
+      setResolvedBasePrice(!error && data?.price != null ? Number(data.price) : fallback);
+    })().catch(() => {
+      if (!cancelled) setResolvedBasePrice(fallback);
+    });
+    return () => { cancelled = true; };
+  }, [item?.id, item?.sku, providedBasePrice, isDemo]);
 
-  const apply = async (qty: 1 | 2 | 3) => {
+  if (!item) return null;
+  const basePrice = resolvedBasePrice ?? inferBasePrice(item);
+  const priceReady = resolvedBasePrice != null;
+
+  const apply = async (qty: number) => {
     if (demoApply) { demoApply(qty); return; }
     setBusy(qty);
     try {
@@ -116,11 +150,10 @@ const LandingQtyDiscountActions = ({ orderId, items, actor, disabled, onApplied,
     setBusy(null);
   };
 
-  const options: Array<{ qty: 1 | 2 | 3; label: string }> = [
-    { qty: 1, label: "1 ცალი (საბაზო)" },
-    { qty: 2, label: `2 ცალი −${getQtyDiscountPct(2, item.sku)}%` },
-    { qty: 3, label: `3 ცალი −${getQtyDiscountPct(3, item.sku)}%` },
-  ];
+  const options = getLandingQtyOptions(item.sku).map((qty) => ({
+    qty,
+    label: qty === 1 ? "1 ცალი (საბაზო)" : `${qty} ცალი −${getQtyDiscountPct(qty, item.sku)}%`,
+  }));
 
   return (
     <div className="mt-3 rounded-md border border-dashed border-border bg-muted/40 p-3">
@@ -137,7 +170,7 @@ const LandingQtyDiscountActions = ({ orderId, items, actor, disabled, onApplied,
               key={o.qty}
               size="sm"
               variant={isActive ? "default" : "outline"}
-              disabled={disabled || busy !== null || isActive}
+              disabled={disabled || busy !== null || isActive || !priceReady}
               onClick={() => apply(o.qty)}
               className="h-8 text-xs"
             >
@@ -148,7 +181,7 @@ const LandingQtyDiscountActions = ({ orderId, items, actor, disabled, onApplied,
         })}
       </div>
       <p className="mt-2 text-[10px] text-muted-foreground">
-        საბაზო ფასი: {basePrice.toFixed(2)} ₾ · ცვლის რაოდენობას და ერთეულის ფასს ისე, რომ ჯამი ემთხვეოდეს landing-ს.
+        საბაზო ფასი: {priceReady ? `${basePrice.toFixed(2)} ₾` : "იტვირთება…"} · ცვლის რაოდენობას და ერთეულის ფასს ისე, რომ ჯამი ემთხვეოდეს landing-ს.
       </p>
     </div>
   );
