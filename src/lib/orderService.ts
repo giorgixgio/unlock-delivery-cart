@@ -181,14 +181,17 @@ export async function createOrder(input: OrderInput) {
     orderId = order.id;
 
     // Insert order items
+    // A single paid line carries the order's actual (discounted) subtotal, so item and order amounts agree.
+    const paidLines = input.items.filter((i) => !i.isGift);
+    const soloPaid = paidLines.length === 1 ? paidLines[0] : null;
     const itemRows = input.items.map((item) => ({
       order_id: order.id,
       product_id: item.product.id,
       sku: item.product.sku || item.product.id,
       title: item.product.title,
       quantity: item.quantity,
-      unit_price: item.product.price,
-      line_total: item.product.price * item.quantity,
+      unit_price: item === soloPaid ? Math.round((normalized.subtotal / item.quantity) * 100) / 100 : item.product.price,
+      line_total: item === soloPaid ? normalized.subtotal : item.product.price * item.quantity,
       image_url: item.product.image || "",
       is_gift: !!item.isGift,
     }));
