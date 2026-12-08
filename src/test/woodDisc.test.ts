@@ -10,9 +10,9 @@ describe('real wood-disc landing',()=>{
  it('evergreen timer repeats every 15 minutes without stopping',()=>{expect(woodDiscTimerSeconds(0,0)).toBe(900);expect(woodDiscTimerSeconds(0,899000)).toBe(1);expect(woodDiscTimerSeconds(0,900000)).toBe(900);expect(woodDiscTimerSeconds(0,901000)).toBe(899);expect(woodDiscTimerSeconds(0,1800000)).toBe(900);});
  it('SKU G888-T4656-0012_4 is real, never test',()=>expect(isTestSku('G888-T4656-0012_4')).toBe(false));
  it('custom-wood-disc only matches its own slug/product',()=>{expect(drFor('wood-disc',WOOD_DISC_PRODUCT_ID)?.variant).toBe('custom-wood-disc');expect(drFor('wood-disc','other')).toBeUndefined();expect(drVariantForPath('/p/wood-disc')).toBe('custom-wood-disc');});
- for(const [qty,total] of [[3,46.8],[6,79.2],[9,108]])it(`${qty} discs pack matches modal subtotal ${total}`,()=>{const t=woodDiscTiers(24,34,'G888-T4656-0012_4',[3,6,9]).find(t=>t.qty===qty);expect(t?.total).toBe(total);expect(t?.total).toBe(getDiscountedTotal(24,qty,'G888-T4656-0012_4'));});
+ for(const [qty,total] of [[3,29],[6,49],[9,65]])it(`${qty} discs pack matches modal subtotal ${total}`,()=>{const t=woodDiscTiers(24,34,'G888-T4656-0012_4',[3,6,9]).find(t=>t.qty===qty);expect(t?.total).toBe(total);expect(t?.total).toBe(getDiscountedTotal(24,qty,'G888-T4656-0012_4'));});
  it('wood disc defaults to 3 and offers 3/6/9',()=>{expect(getDefaultLandingQty('G888-T4656-0012_4')).toBe(3);expect(getLandingQtyOptions('G888-T4656-0012_4')).toEqual([3,6,9]);expect(getDefaultLandingQty('x')).toBe(1);});
- it('4 discs keep the 3-pack rate',()=>expect(getQtyDiscountPct(4,'G888-T4656-0012_4')).toBe(35));
+ it('4 discs keep the 3-pack rate',()=>expect(getDiscountedTotal(24,4,'G888-T4656-0012_4')).toBe(40));
  it('scratcher is off',()=>expect(scratchGiftEligible('G888-T4656-0012_4')).toBe(false));
  it('+1 fixed-price bump is 16 GEL with 40 GEL saved subtotal',()=>{const b=woodDiscBump(resolveWoodDiscConfig());expect(b.fixed_price).toBe(16);expect(b.bump_qty).toBe(1);expect(24+bumpLineTotal(24,b)).toBe(40);});
  it('admin bump override updates persisted line',()=>expect(bumpLineTotal(24,woodDiscBump(resolveWoodDiscConfig({bump_price:18})))).toBe(18));

@@ -16,9 +16,11 @@ const DISCOUNT_MAP: Record<number, number> = {
 // Per-SKU discount overrides (softer rates for specific landing pages).
 const WOOD_DISC_SKU = 'G888-T4656-0012_4';
 const SKU_DISCOUNT_OVERRIDES: Record<string, Record<number, number>> = {
-  // Wood disc sells in packs of 3: 3 = 35%, 6 = 45%, 9 = 50% off.
-  [WOOD_DISC_SKU]: { 1: 0, 2: 20, 3: 35, 6: 45, 9: 50 },
+  // Wood disc packs of 3 (exact totals pinned in SKU_FIXED_TOTALS: 3 = 29, 6 = 49, 9 = 65).
+  [WOOD_DISC_SKU]: { 1: 0, 2: 20, 3: 59, 6: 65, 9: 69 },
 };
+/** Exact pack prices that win over the percentage maths. */
+const SKU_FIXED_TOTALS: Record<string, Record<number, number>> = { [WOOD_DISC_SKU]: { 3: 29, 6: 49, 9: 65 } };
 
 /** Quantity choices shown on landings (wood disc: packs of 3). */
 const SKU_QTY_OPTIONS: Record<string, number[]> = { [WOOD_DISC_SKU]: [3, 6, 9] };
@@ -41,13 +43,15 @@ export function getQtyDiscountPct(qty: number, sku?: string): number {
 
 /** Returns the discounted total for a given base price and quantity. */
 export function getDiscountedTotal(basePrice: number, qty: number, sku?: string): number {
+  const fixed = sku ? SKU_FIXED_TOTALS[String(sku)]?.[qty] : undefined;
+  if (fixed !== undefined) return fixed;
   const pct = getQtyDiscountPct(qty, sku);
   const raw = basePrice * qty * (1 - pct / 100);
   return roundLandingSubtotal(raw, sku);
 }
 
 /** SKUs whose quantity totals are always rounded UP to the next whole GEL. */
-const CEIL_QUANTITY_SKUS = new Set(['testdana', 'dana', 'stikeri']);
+const CEIL_QUANTITY_SKUS = new Set(['testdana', 'dana', 'stikeri', WOOD_DISC_SKU]);
 
 /** Shared offer/checkout rounding, including custom discounts such as 1+1. */
 export function roundLandingSubtotal(raw: number, sku?: string): number {
