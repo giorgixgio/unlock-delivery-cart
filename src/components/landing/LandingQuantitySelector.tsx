@@ -1,4 +1,5 @@
 import { Button } from '@/components/ui/button';
+import WoodDiscDeal from './WoodDiscDeal';
 import { NewYearOfferTimer } from './NewYearOffer';
 import { landingReference, landingSavings } from '@/lib/landingPresentation';
 import { Flame, Diamond } from "lucide-react";
@@ -20,7 +21,7 @@ const TAGS = [
   { tag: "პოპულარული", tagIcon: Flame },
   { tag: "საუკეთესო ფასი", tagIcon: Diamond },
 ];
-const optionsFor = (sku?: string) => getLandingQtyOptions(sku).map((qty, i) => ({ qty, label: `${qty} ცალი`, ...(TAGS[i] ?? TAGS[0]) }));
+const optionsFor = (sku?: string) => getLandingQtyOptions(sku).map((qty, i) => ({ qty, label: qty === 3 && getLandingQtyOptions(sku)[0] === 3 ? '3 ცალი · 1 + 2' : `${qty} ცალი`, ...(TAGS[i] ?? TAGS[0]) }));
 
 const LandingQuantitySelector = ({
   unitPrice,
@@ -38,7 +39,7 @@ const LandingQuantitySelector = ({
         {isFivePieceSet ? "აირჩიე ნაკრებების რაოდენობა" : "აირჩიე რაოდენობა"}
       </p>
       {getLandingQtyOptions(sku)[0] === 3 && (
-        <p className="rounded-lg bg-success px-3 py-2 text-base font-black text-success-foreground">🔥 1-ის ნაცვლად იღებ 3 დისკს — ნაკრების ფასად</p>
+        <WoodDiscDeal total={String(getDiscountedTotal(unitPrice, 3, sku))} />
       )}
       <div className="space-y-2">
         {optionsFor(sku).map((opt) => {
