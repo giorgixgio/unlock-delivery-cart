@@ -47,6 +47,7 @@ import OnePlusOneOffer from "@/components/landing/OnePlusOneOffer";
 import FreeGiftCard from "@/components/landing/FreeGiftCard";
 import { getFreeGiftOffer } from "@/lib/freeGiftOffers";
 import { getDefaultLandingQty } from "@/lib/landingDiscounts";
+import { OnePlusTwoBadge } from "@/components/landing/WoodDiscDeal";
 import { activateScratchGift, readScratch, scratchGiftEligible } from "@/lib/scratchGift";
 import { useScratchTrigger } from "@/hooks/useScratchTrigger";
 import ScratchGiftPopup from "@/components/landing/ScratchGiftPopup";
@@ -449,6 +450,7 @@ const GenericLanding = ({
             {discount > 0 && (
               <span className="bg-deal text-deal-foreground text-xs font-extrabold px-2 py-0.5 rounded">-{discount}%</span>
             )}
+            {!onePlusOneEnabled && selectedQty === 3 && getDefaultLandingQty(product.sku) === 3 && <OnePlusTwoBadge />}
             {onePlusOneEnabled && (
               <span className="text-xs font-bold text-destructive">2 ცალი ერთი ფასად</span>
             )}

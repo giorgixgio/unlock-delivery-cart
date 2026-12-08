@@ -15,3 +15,12 @@ export default function WoodDiscDeal({ total }: { total?: string }) {
     </div>
   );
 }
+
+/** Pill shown beside the price while the 3-disc pack is selected. */
+export function OnePlusTwoBadge() {
+  return (
+    <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-destructive to-orange-500 px-3 py-1 text-base font-black text-white shadow-md ring-2 ring-white/60 animate-pulse motion-reduce:animate-none">
+      🎁 1 + 2 ფასი
+    </span>
+  );
+}

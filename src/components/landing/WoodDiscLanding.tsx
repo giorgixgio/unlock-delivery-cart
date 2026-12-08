@@ -18,7 +18,7 @@ import type { LastOrderRecord } from '@/lib/lastOrderStore';
 import type { DrLanding } from '@/lib/drLandings';
 import { cameraRating, cameraSoldLabel } from '@/lib/miniCameraConfig';
 import { satoriImages, satoriVisibleFaq, satoriVisibleSpecs } from '@/lib/satoriKnifeConfig';
-import WoodDiscDeal from './WoodDiscDeal';
+import WoodDiscDeal, { OnePlusTwoBadge } from './WoodDiscDeal';
 import { getLandingQtyOptions } from '@/lib/landingDiscounts';
 import { resolveWoodDiscConfig, woodDiscTiers, woodDiscMedia, woodDiscVisibleReviews, woodDiscTodayVisible, woodDiscStockVisible, discountPct, money, type WoodDiscConfig } from '@/lib/woodDiscConfig';
 import RepeatOrderBlock from './RepeatOrderBlock';
@@ -49,7 +49,7 @@ export default function WoodDiscLanding({product,config,selectedQty,onSelect,onB
  const select=onSelect;
 
  const buy=()=> <LandingOrderButton onOrder={onBuy} label="შეუკვეთე" repeatBlocked={repeatBlocked} onReorder={onReorder}/>;
- const priceRow=<div className="flex items-baseline gap-2"><strong className="text-[32px] leading-none font-black">{money(product.price)}₾</strong>{compare&&<s className="wd-muted">{money(compare)}₾</s>}{pct>0&&<span className="wd-badge rounded-md px-2 py-1 text-base font-black">−{pct}%</span>}</div>;
+ const priceRow=<div className="flex items-center flex-wrap gap-2"><strong className="text-[32px] leading-none font-black">{money(sel.total)}₾</strong>{compare&&<s className="wd-muted">{money(compare*sel.qty)}₾</s>}{sel.qty===3&&<OnePlusTwoBadge/>}{(compare?discountPct(sel.total,compare*sel.qty):pct)>0&&<span className="wd-badge rounded-md px-2 py-1 text-base font-black">−{compare?discountPct(sel.total,compare*sel.qty):pct}%</span>}</div>;
  const offer=()=><div className="wd-paper rounded-lg p-4">{priceRow}<NewYearOfferTimer />{tiers[0]?.qty===3&&<WoodDiscDeal total={money(tiers[0].total)}/>}<p className="mt-2 font-semibold">აირჩიე რაოდენობა</p><div role="radiogroup" aria-label="რაოდენობა" className="grid gap-3 mt-3">{tiers.map(t=><Button key={t.qty} variant="outline" role="radio" aria-checked={selectedQty===t.qty} onClick={()=>select(t.qty)} className={`wd-tier relative h-auto min-h-[76px] w-full justify-start text-left px-3 py-3 whitespace-normal ${t.qty===midQty?'mt-2':''}`}>
  {t.qty===midQty&&<span className="wd-badge absolute -top-3 left-3 rounded px-2 text-sm font-bold">{c.ribbon}</span>}{giftActive&&<span className="wd-gift-badge absolute -top-3 right-3 rounded-full px-2 text-sm font-black">+1 🎁</span>}<span className="wd-radio shrink-0"/><span className="flex-1 min-w-0"><strong className="block text-lg">{t.qty} ცალი{t.qty===3&&' · 1 + 2'}</strong><small className="block text-sm">{money(t.unit)}₾ / ცალი</small></span><span className="text-right shrink-0"><strong className="block text-[24px] font-black leading-none">{money(t.total)}₾</strong>{compare&&<s className="block text-sm mt-1">{money(compare*t.qty)}₾</s>}{t.saveCompare>0&&<small className="wd-saving block text-sm font-bold">დაზოგავ {money(t.saveCompare)}₾</small>}</span>
  </Button>)}</div><div className="mt-4">{buy()}</div><LandingOrderTrust product={product}/><ul className="grid gap-2 mt-4 text-base">{[[Truck,'მიტანა — 6₾'],[ShieldCheck,'გადახდა მიღებისას'],[PhoneCall,'უსაფრთხო შეკვეთა — ოპერატორი დაგიკავშირდება']].map(([Icon,text],i)=>{const I=Icon as typeof Truck;return <li key={i} className="flex gap-2 items-start"><I className="w-5 h-5 shrink-0 wd-saving mt-0.5"/>{text as string}</li>;})}</ul><p className="text-base mt-2">თბილისი 1–2 დღე, რეგიონები 2–4 დღე</p></div>;
