@@ -5,9 +5,12 @@ import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, Minus, Plus, Repeat } from "lucide-react";
 import type { HistOrder } from "@/lib/customerHistory";
+import { demoItem, DEMO_TOAST } from "@/lib/callQueueDemo";
 import { REPLACEMENT_REASONS, type ReplacementReason, isDeliveredOrder, preselectCandidate, replacementCandidates } from "@/lib/replacementRules";
 
 interface Props {
+  demo?: boolean;
+  mockOrders?: HistOrder[];
   open: boolean;
   /** The order the operator has open: usually a new lead, or the delivered order itself. */
   orderId: string;
@@ -18,7 +21,7 @@ interface Props {
 
 interface Item { id: string; title: string; sku: string; quantity: number; image_url: string | null }
 
-export default function CreateReturnModal({ open, orderId, actor, onClose, onCreated }: Props) {
+export default function CreateReturnModal({ open, orderId, actor, onClose, onCreated, demo = false, mockOrders }: Props) {
   const { toast } = useToast();
   const [loading, setLoading] = useState(true);
   const [candidates, setCandidates] = useState<HistOrder[]>([]);
@@ -34,6 +37,7 @@ export default function CreateReturnModal({ open, orderId, actor, onClose, onCre
     if (!open) return;
     let cancelled = false;
     setLoading(true); setReason(null); setNote(""); setItems([]); setQty({});
+    if (demo) { const list = replacementCandidates(mockOrders ?? []); setCandidates(list); setSelected(preselectCandidate(list)); setLoading(false); return; }
     (async () => {
       const [{ data: hist }, { data: cur }] = await Promise.all([
         supabase.rpc("operator_customer_history" as any, { p_order_id: orderId }),
@@ -50,10 +54,11 @@ export default function CreateReturnModal({ open, orderId, actor, onClose, onCre
       setLoading(false);
     })();
     return () => { cancelled = true; };
-  }, [open, orderId]);
+  }, [open, orderId, demo, mockOrders]);
 
   useEffect(() => {
     if (!selected) { setItems([]); return; }
+    if (demo) { const rows = (mockOrders?.find(o => o.id === selected)?.order_items ?? []).map((i, n) => ({ ...demoItem(0, `demo-replace-${n}`), ...i })); setItems(rows); setQty(Object.fromEntries(rows.map(r => [r.id, r.quantity]))); return; }
     let cancelled = false;
     supabase.from("order_items").select("id, title, sku, quantity, image_url").eq("order_id", selected).then(({ data }) => {
       if (cancelled) return;
@@ -62,13 +67,14 @@ export default function CreateReturnModal({ open, orderId, actor, onClose, onCre
       setQty(Object.fromEntries(rows.map((r) => [r.id, r.quantity])));
     });
     return () => { cancelled = true; };
-  }, [selected]);
+  }, [selected, demo, mockOrders]);
 
   const chosen = useMemo(() => items.filter((i) => (qty[i.id] || 0) > 0), [items, qty]);
   const canSave = !!selected && !!reason && chosen.length > 0 && !saving;
 
   const handleSave = async () => {
     if (!canSave || inFlight.current) return;
+    if (demo) { toast({ title: DEMO_TOAST }); onCreated?.("demo-replacement", "DEMO-replacement", true); onClose(); return; }
     inFlight.current = true; setSaving(true);
     const { data, error } = await supabase.rpc("create_replacement_order" as any, {
       p_lead_id: orderId, p_original_id: selected, p_reason: reason, p_note: note.trim() || null, p_actor: actor,

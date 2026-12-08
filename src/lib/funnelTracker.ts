@@ -55,6 +55,8 @@ function attribution() {
 
 export function trackFunnel(event: FunnelEvent, metadata: Record<string, unknown> = {}) {
   try {
+    // The globally mounted cart watches document focus, including admin demo inputs.
+    if (document.querySelector("[data-call-queue-demo]")) return;
     const path = window.location.pathname;
     if (alreadySent(funnelDedupeKey(event, path))) return;
     const m = path.match(/^\/p\/([^/]+)/);

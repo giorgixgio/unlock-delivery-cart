@@ -6,7 +6,7 @@ import { ChevronDown } from "lucide-react";
 import { TBILISI_DISTRICTS, isTbilisiCity, splitDistrict, composeAddress } from "@/lib/tbilisiDistricts";
 import OnwayCityPicker from "@/components/OnwayCityPicker";
 import { useOnwayCities } from "@/hooks/useOnwayCities";
-import { findExactOnwayCity } from "@/lib/onwayCities";
+import { type CityOption, findExactOnwayCity } from "@/lib/onwayCities";
 import { validateConfirmAddress, type ConfirmAddressField, type ConfirmAddressResult } from "@/lib/confirmAddressValidation";
 
 export interface AddressOrder {
@@ -20,7 +20,7 @@ export interface AddressOrder {
 }
 
 /** Address state + save-diff logic shared by the quick-review pop-up and the Call Queue. */
-export function useAddressFields() {
+export function useAddressFields(mockCities?: CityOption[]) {
   const [city, setCity] = useState("");
   const [address, setAddress] = useState("");
   const [district, setDistrict] = useState("");
@@ -34,7 +34,9 @@ export function useAddressFields() {
   const cityRef = useRef<HTMLInputElement | null>(null);
   const districtRef = useRef<HTMLInputElement | null>(null);
   const addressRef = useRef<HTMLInputElement | null>(null);
-  const { cities, loading: citiesLoading } = useOnwayCities();
+  const liveCities = useOnwayCities(mockCities === undefined);
+  const cities = mockCities ?? liveCities.cities;
+  const citiesLoading = mockCities ? false : liveCities.loading;
   const onwayCity = findExactOnwayCity(cities, city);
 
   const reset = useCallback((o: AddressOrder) => {

@@ -55,22 +55,10 @@ import {
 import { logOrderEventSafe, logConfirmBlocked } from "@/lib/orderEventLog";
 import StatusChip, { fmtDateTime } from "@/components/admin/OrderStatusChip";
 
+import { canUseQueueDemo, DEMO_TOAST, DEMO_SCENARIOS, DEMO_CITIES, demoHistory, demoSearchOrders, makeDemoOrder, type DemoScenario, type QItem, type QOrder } from "@/lib/callQueueDemo";
+
 const IDLE_MS = 3 * 60 * 1000;
 
-interface QItem { id: string; product_id: string | null; title: string; sku: string; quantity: number; unit_price: number; line_total: number; image_url: string; is_gift?: boolean | null }
-interface QOrder {
-  support_hold?: boolean | null; tags?: string[] | null;
-  id: string; public_order_number: string; created_at: string; status: string;
-  customer_name: string; customer_phone: string; city: string; raw_city: string | null; normalized_city: string | null;
-  address_line1: string; address_line2: string | null; raw_address: string | null; normalized_address: string | null;
-  notes_customer: string | null; internal_note: string | null; normalization_confidence: number | null; review_required: boolean;
-  subtotal: number; shipping_fee: number; discount_total: number; total: number;
-  call_attempt_count: number | null; last_call_attempt_at: string | null; is_fulfilled: boolean | null; operator_viewed_at: string | null; operator_review_status: string | null;
-  is_return: boolean | null; is_confirmed: boolean | null; auto_confirmed: boolean | null; call_outcome: string | null;
-  onway_sent_at: string | null; onway_tracking: string | null; tracking_number: string | null; packed_at: string | null;
-  packing_wave_id: string | null; merged_into_order_id: string | null; onway_last_status: string | null; final_cancel_reason: string | null;
-  order_items: QItem[];
-}
 const ORDER_SELECT =
   "id, public_order_number, created_at, status, customer_name, customer_phone, city, raw_city, normalized_city, address_line1, address_line2, raw_address, normalized_address, notes_customer, internal_note, normalization_confidence, review_required, subtotal, shipping_fee, discount_total, total, call_attempt_count, last_call_attempt_at, is_fulfilled, operator_viewed_at, operator_review_status, is_return, is_confirmed, auto_confirmed, call_outcome, onway_sent_at, onway_tracking, tracking_number, packed_at, packing_wave_id, merged_into_order_id, onway_last_status, final_cancel_reason, support_hold, tags, order_items(id, product_id, title, sku, quantity, unit_price, line_total, image_url, is_gift)";
 
@@ -141,7 +129,7 @@ export default function AdminCallQueue() {
         <h1 className="text-xl font-extrabold">Call Queue · ზარების რიგი</h1>
         <ToggleStore compact />
       </div>
-      <Tabs defaultValue={access.allowed ? "queue" : "team"}>
+      <Tabs defaultValue={access.allowed || access.isAdminRole ? "queue" : "team"}>
         {access.settings?.catch_up_enabled && (
           <div role="status" className="my-3 border-2 border-primary bg-accent text-accent-foreground px-3 py-3 text-base font-bold flex items-start gap-2">
             <AlertTriangle className="w-5 h-5 shrink-0" />
@@ -149,12 +137,12 @@ export default function AdminCallQueue() {
           </div>
         )}
         <TabsList>
-          {access.allowed && <TabsTrigger value="queue">რიგი / Queue</TabsTrigger>}
+          {(access.allowed || access.isAdminRole) && <TabsTrigger value="queue">რიგი / Queue</TabsTrigger>}
           {access.isManager && <TabsTrigger value="team">Team</TabsTrigger>}
           <TabsTrigger value="scratch">🎁 Scratch leads</TabsTrigger>
         </TabsList>
         <TabsContent value="scratch"><ScratchLeadsTab /></TabsContent>
-        {access.allowed && <TabsContent value="queue"><QueueTab /></TabsContent>}
+        {(access.allowed || access.isAdminRole) && <TabsContent value="queue"><QueueTab liveAllowed={access.allowed} /></TabsContent>}
         {access.isManager && (
           <TabsContent value="team">
             <TeamTab lockMinutes={access.settings?.lock_minutes ?? 10} />
@@ -168,7 +156,7 @@ export default function AdminCallQueue() {
 // ───────────────────────── Operator queue ─────────────────────────
 interface ShiftState { id: string; paused: boolean; started_at: string; updated_at: string | null }
 
-function QueueTab() {
+function LiveQueueTab({ onActivity }: { onActivity: (active: boolean) => void }) {
   const { user, role } = useAdminAuth();
   const isAdmin = role === "admin";
   const actor = user?.email || "admin";
@@ -192,6 +180,7 @@ function QueueTab() {
   const [shiftLoaded, setShiftLoaded] = useState(false);
   const { settings: queueCfg } = useCallQueueAccess();
   useDeployBusy("call-queue-order", !!order);
+  useEffect(() => { onActivity(!!order || loading || busy || shiftBusy || !shiftLoaded); }, [order, loading, busy, shiftBusy, shiftLoaded, onActivity]);
   /** Never silent: red toast, plus a Refresh button when it looks like a network/version problem. */
   const queueError = (title: string, e: any) => {
     const refreshable = isRefreshableError(e);
@@ -399,7 +388,7 @@ function QueueTab() {
     }
     setBusy(false);
     if (!ok) { toast({ title: "ვერ შეინახა", variant: "destructive" }); return; }
-    await finish(order.id, "confirmed", snap!);
+    await finish(order.id, "confirmed", snap ?? null);
   };
 
   const onNoAnswer = async () => {
@@ -598,7 +587,6 @@ function QueueTab() {
   }, []);
 
   const showUndoBar = !!lastAction && (barRemaining > 0 || undoing);
-  const itemCount = order?.order_items.reduce((s, i) => s + Number(i.quantity || 0), 0) ?? 0;
 
   const UndoButton = ({ className = "" }: { className?: string }) => (
     <Button
@@ -670,41 +658,7 @@ function QueueTab() {
         <Button type="submit" className="h-11 px-4 font-bold gap-1"><Search className="w-4 h-4" /> ძებნა</Button>
       </form>
 
-      {hits.length > 0 && (
-        <div className="rounded-xl border border-border bg-card p-2 space-y-2">
-          <div className="flex items-center justify-between px-1 text-xs text-muted-foreground">
-            <span className="font-bold">{hits.length} შეკვეთა · ახლიდან ძველისკენ / newest first</span>
-            <button type="button" onClick={() => setHits([])} className="underline">დახურვა / Close</button>
-          </div>
-          {hits.map((h, i) => {
-            const courier = h.current_courier_status || h.courier_status;
-            const lockedByOther = searchOpenDecision(h, actor).kind === "locked";
-            return (
-              <div key={h.id} className="relative">
-                <button
-                  type="button" onClick={() => void openHit(h)} aria-label={`Open order ${h.public_order_number}`}
-                  className={`w-full text-left rounded-lg border p-2.5 transition-colors hover:bg-muted/60 hover:border-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${i === 0 ? "border-primary/60 bg-primary/5" : "border-border bg-background"}`}
-                >
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-                    <b>{fmtDateTime(h.created_at)}</b>
-                    <span className="text-muted-foreground">#{h.public_order_number}</span>
-                    {i === 0 && <span className="rounded-full bg-primary text-primary-foreground px-2 py-0.5 text-[11px] font-bold">უახლესი / newest</span>}
-                    <b className="ml-auto text-base">{Number(h.total || 0).toFixed(2)} ₾</b>
-                  </div>
-                  <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                    <StatusChip o={h} />
-                    {courier && <span className="rounded-full border border-purple-300 bg-purple-50 text-purple-800 px-2 py-0.5 text-xs font-semibold">Onway: {courier}</span>}
-                    {lockedByOther && <span className="rounded-full border border-border bg-muted px-2 py-0.5 text-xs">🔒 {operatorName(h.queue_locked_by || "")}</span>}
-                  </div>
-                  <div className="mt-1 truncate text-xs text-muted-foreground">{itemsLine(h) || "—"}</div>
-                  <LastCallInfo order={h} now={now} />
-                </button>
-                {isAdmin && <Link to={`/admin/orders/${h.id}`} className="absolute right-2 bottom-1.5 text-[11px] underline text-muted-foreground">Open full page</Link>}
-              </div>
-            );
-          })}
-        </div>
-      )}
+      {hits.length > 0 && <QueueSearchResults hits={hits} actor={actor} now={now} isAdmin={isAdmin} openHit={openHit} onClose={() => setHits([])} />}
 
       {!order && (
         <div className="space-y-2 lg:max-w-xl lg:mx-auto">
@@ -716,103 +670,11 @@ function QueueTab() {
         </div>
       )}
 
-      {order && (
-        <div className="lg:grid lg:grid-cols-[65fr_35fr] lg:gap-4 lg:items-start">
-          {/* Left: order form */}
-          <div className="rounded-2xl border border-border bg-card p-3 sm:p-4 space-y-3 min-w-0">
-            {openedFrom === "search" && (
-              <div className="flex items-center justify-between gap-2 rounded-lg bg-muted px-2 py-1.5 text-xs">
-                <span className="font-semibold">ძებნიდან გახსნილი / opened from search</span>
-                <Button size="sm" variant="outline" className="h-7 text-xs" disabled={busy} onClick={() => void closeSearchOrder()}>← რიგში დაბრუნება / Back to queue</Button>
-              </div>
-            )}
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-                  <span>#{order.public_order_number} · {fmtDateTime(order.created_at)}</span>
-                  <StatusChip o={order} />
-                  {order.onway_last_status && <span className="rounded-full border border-purple-300 bg-purple-50 text-purple-800 px-2 py-0.5 font-semibold">Onway: {order.onway_last_status}</span>}
-                </div>
-                <div className="text-lg font-extrabold">{order.customer_name}</div>
-                <div className="text-sm">{order.customer_phone}</div>
-              </div>
-              <div className="text-right lg:hidden">
-                <div className="text-2xl font-extrabold">{Number(order.total).toFixed(2)} ₾</div>
-                <div className="text-xs text-muted-foreground">{itemCount} ც</div>
-              </div>
-            </div>
-            <LastCallInfo order={order} now={now} />
-            <PreviousOrdersPanel key={order.id} order={order} currentSkus={order.order_items.map((i) => i.sku)} actor={actor} accordion />
-
-            {(order.notes_customer || order.internal_note) && (
-              <div className="space-y-1 text-sm">
-                {order.notes_customer && <div className="rounded-md bg-muted px-2 py-1.5"><b>კლიენტის შენიშვნა:</b> {order.notes_customer}</div>}
-                {order.internal_note && <div className="rounded-md bg-muted px-2 py-1.5"><b>შენიშვნა:</b> {order.internal_note}</div>}
-              </div>
-            )}
-
-            {act?.note && (
-              <div className="rounded-lg border border-amber-300 bg-amber-50 text-amber-900 px-2 py-1.5 text-sm font-semibold">{act.note}</div>
-            )}
-
-            <fieldset disabled={!act?.canEdit} className="space-y-3 min-w-0 disabled:opacity-70">
-              <AddressFields state={addr} order={order} />
-
-              <OrderItemsEditor
-                key={`items-${order.id}`}
-                order={order}
-                actor={actor}
-                saving={busy}
-                onChanged={(patch) => setOrder((o) => (o ? { ...o, ...patch } : o))}
-                onCreateReturn={() => setReturnOpen(true)}
-              />
-            </fieldset>
-          </div>
-
-          {/* Right: sticky action panel (desktop) */}
-          <aside className="hidden lg:block sticky top-20 self-start rounded-2xl border border-border bg-card p-4 space-y-3">
-            <div>
-              <div className="text-xs text-muted-foreground">სულ / Total · {itemCount} ც</div>
-              <div className="text-3xl font-extrabold">{Number(order.total).toFixed(2)} ₾</div>
-            </div>
-            <CallButton orderId={order.id} phone={order.customer_phone} customerName={order.customer_name} className="w-full h-12 text-base" />
-            {act?.note && <div className="text-xs font-semibold text-amber-800">{act.note}</div>}
-            <Button disabled={busy || !can("confirm")} onClick={onConfirm} className="w-full h-16 text-lg font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white gap-2">
-              <CheckCircle2 className="w-6 h-6" /> დადასტურდა <Kbd>Enter</Kbd>
-            </Button>
-            <Button disabled={busy || !can("no_answer")} onClick={onNoAnswer} variant="outline" className="w-full h-12 text-base font-extrabold border-amber-400 text-amber-800 gap-1">
-              <PhoneOff className="w-5 h-5" /> არ პასუხობს <Kbd>N</Kbd>
-            </Button>
-            <Button disabled={busy || !can("callback")} onClick={() => setCallbackOpen(true)} variant="outline" className="w-full h-12 text-base font-extrabold border-blue-400 text-blue-800 gap-1">
-              <RotateCcw className="w-5 h-5" /> გადასარეკია <Kbd>C</Kbd>
-            </Button>
-            <Button disabled={busy || !can("cancel")} onClick={() => setCancelOpen(true)} variant="outline" className="w-full h-12 text-base font-extrabold border-red-400 text-red-700 gap-1">
-              <XCircle className="w-5 h-5" /> გაუქმდა <Kbd>X</Kbd>
-            </Button>
-            <UndoButton className="w-full" />
-            {order.support_hold
-              ? <div className="text-xs font-semibold text-muted-foreground">⚑ მხარდაჭერაშია / in support</div>
-              : <IssueFlagButton orderId={order.id} source="call_queue" className="w-full" onCreated={() => void loadNext()} />}
-          </aside>
-
-          {/* Mobile: sticky bottom bar */}
-          <div className="lg:hidden fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 backdrop-blur px-3 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] space-y-2">
-            <div className="flex gap-2">
-              <CallButton orderId={order.id} phone={order.customer_phone} customerName={order.customer_name} className="flex-1 h-11 text-base shadow-lg" />
-              {!order.support_hold && <IssueFlagButton orderId={order.id} source="call_queue" className="h-11" onCreated={() => void loadNext()} />}
-            </div>
-            {act?.note && <div className="text-xs font-semibold text-amber-800 truncate">{act.note}</div>}
-            <Button disabled={busy || !can("confirm")} onClick={onConfirm} className="w-full h-14 text-lg font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white gap-1">
-              <CheckCircle2 className="w-5 h-5" /> დადასტურდა · {Number(order.total).toFixed(2)} ₾
-            </Button>
-            <div className="grid grid-cols-3 gap-2">
-              <Button disabled={busy || !can("no_answer")} onClick={onNoAnswer} variant="outline" className="h-12 text-sm font-extrabold border-amber-400 text-amber-800 px-1"><PhoneOff className="w-4 h-4" /> არ პასუხობს</Button>
-              <Button disabled={busy || !can("callback")} onClick={() => setCallbackOpen(true)} variant="outline" className="h-12 text-sm font-extrabold border-blue-400 text-blue-800 px-1"><RotateCcw className="w-4 h-4" /> გადარეკვა</Button>
-              <Button disabled={busy || !can("cancel")} onClick={() => setCancelOpen(true)} variant="outline" className="h-12 text-sm font-extrabold border-red-400 text-red-700 px-1"><XCircle className="w-4 h-4" /> გაუქმდა</Button>
-            </div>
-          </div>
-        </div>
-      )}
+      {order && <QueueOrderCard order={order} actor={actor} addr={addr} now={now} busy={busy} openedFrom={openedFrom}
+        closeSearchOrder={closeSearchOrder} onConfirm={onConfirm} onNoAnswer={onNoAnswer}
+        onOpenCallback={() => setCallbackOpen(true)} onOpenCancel={() => setCancelOpen(true)}
+        onItemsChanged={(patch) => setOrder((o) => o ? { ...o, ...patch } : o)} onCreateReturn={() => setReturnOpen(true)}
+        onIssue={() => void loadNext()} UndoButton={UndoButton} />}
 
       {showUndoBar && lastAction && (
         <div className={`fixed left-1/2 -translate-x-1/2 z-50 w-[calc(100%-1.5rem)] max-w-md rounded-xl border border-border bg-foreground text-background shadow-xl px-3 py-2 flex items-center gap-2 overflow-hidden ${order ? "bottom-56 lg:bottom-6" : "bottom-6"}`}>
@@ -861,6 +723,154 @@ function QueueTab() {
       )}
     </div>
   );
+}
+
+
+interface QueueOrderCardProps {
+  order: QOrder; actor: string; addr: ReturnType<typeof useAddressFields>; now: number; busy: boolean;
+  openedFrom: "queue" | "search"; closeSearchOrder: () => void; onConfirm: () => void; onNoAnswer: () => void;
+  onOpenCallback: () => void; onOpenCancel: () => void; onCreateReturn: () => void; onIssue: () => void;
+  onItemsChanged: (patch: { order_items: QItem[]; subtotal: number; total: number }) => void;
+  UndoButton: React.ComponentType<{ className?: string }>;
+  demo?: boolean; mockOrders?: ReturnType<typeof demoHistory>;
+}
+function QueueOrderCard({ order, actor, addr, now, busy, openedFrom, closeSearchOrder, onConfirm, onNoAnswer, onOpenCallback, onOpenCancel, onItemsChanged, onCreateReturn, onIssue, UndoButton, demo = false, mockOrders }: QueueOrderCardProps) {
+  const act = orderActions(order);
+  const can = (k: OutcomeKey) => act.enabled[k];
+  const itemCount = order.order_items.reduce((s, i) => s + Number(i.quantity || 0), 0);
+  return (<div className="lg:grid lg:grid-cols-[65fr_35fr] lg:gap-4 lg:items-start">
+          {/* Left: order form */}
+          <div className="rounded-2xl border border-border bg-card p-3 sm:p-4 space-y-3 min-w-0">
+            {openedFrom === "search" && (
+              <div className="flex items-center justify-between gap-2 rounded-lg bg-muted px-2 py-1.5 text-xs">
+                <span className="font-semibold">ძებნიდან გახსნილი / opened from search</span>
+                <Button size="sm" variant="outline" className="h-7 text-xs" disabled={busy} onClick={() => void closeSearchOrder()}>← რიგში დაბრუნება / Back to queue</Button>
+              </div>
+            )}
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                  <span>#{order.public_order_number} · {fmtDateTime(order.created_at)}</span>
+                  <StatusChip o={order} />
+                  {order.onway_last_status && <span className="rounded-full border border-purple-300 bg-purple-50 text-purple-800 px-2 py-0.5 font-semibold">Onway: {order.onway_last_status}</span>}
+                </div>
+                <div className="text-lg font-extrabold">{order.customer_name}</div>
+                <div className="text-sm">{order.customer_phone}</div>
+              </div>
+              <div className="text-right lg:hidden">
+                <div className="text-2xl font-extrabold">{Number(order.total).toFixed(2)} ₾</div>
+                <div className="text-xs text-muted-foreground">{itemCount} ც</div>
+              </div>
+            </div>
+            {demo && <div className="queue-demo-banner rounded-md border px-2 py-1 text-xs font-bold" role="status">🎬 DEMO</div>}
+            <LastCallInfo order={order} now={now} />
+            <PreviousOrdersPanel key={order.id} demo={demo} mockOrders={mockOrders} order={order} currentSkus={order.order_items.map((i) => i.sku)} actor={actor} accordion />
+
+            {(order.notes_customer || order.internal_note) && (
+              <div className="space-y-1 text-sm">
+                {order.notes_customer && <div className="rounded-md bg-muted px-2 py-1.5"><b>კლიენტის შენიშვნა:</b> {order.notes_customer}</div>}
+                {order.internal_note && <div className="rounded-md bg-muted px-2 py-1.5"><b>შენიშვნა:</b> {order.internal_note}</div>}
+              </div>
+            )}
+
+            {act?.note && (
+              <div className="rounded-lg border border-amber-300 bg-amber-50 text-amber-900 px-2 py-1.5 text-sm font-semibold">{act.note}</div>
+            )}
+
+            <fieldset disabled={!act?.canEdit} className="space-y-3 min-w-0 disabled:opacity-70">
+              <AddressFields state={addr} order={order} />
+
+              <OrderItemsEditor
+                key={`items-${order.id}`}
+                order={order}
+                demo={demo}
+                actor={actor}
+                saving={busy}
+                onChanged={onItemsChanged}
+                onCreateReturn={onCreateReturn}
+              />
+            </fieldset>
+          </div>
+
+          {/* Right: sticky action panel (desktop) */}
+          <aside className="hidden lg:block sticky top-20 self-start rounded-2xl border border-border bg-card p-4 space-y-3">
+            <div>
+              <div className="text-xs text-muted-foreground">სულ / Total · {itemCount} ც</div>
+              <div className="text-3xl font-extrabold">{Number(order.total).toFixed(2)} ₾</div>
+            </div>
+            <CallButton demo={demo} orderId={order.id} phone={order.customer_phone} customerName={order.customer_name} className="w-full h-12 text-base" />
+            {act?.note && <div className="text-xs font-semibold text-amber-800">{act.note}</div>}
+            <Button disabled={busy || !can("confirm")} onClick={onConfirm} className="w-full h-16 text-lg font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white gap-2">
+              <CheckCircle2 className="w-6 h-6" /> დადასტურდა <Kbd>Enter</Kbd>
+            </Button>
+            <Button disabled={busy || !can("no_answer")} onClick={onNoAnswer} variant="outline" className="w-full h-12 text-base font-extrabold border-amber-400 text-amber-800 gap-1">
+              <PhoneOff className="w-5 h-5" /> არ პასუხობს <Kbd>N</Kbd>
+            </Button>
+            <Button disabled={busy || !can("callback")} onClick={onOpenCallback} variant="outline" className="w-full h-12 text-base font-extrabold border-blue-400 text-blue-800 gap-1">
+              <RotateCcw className="w-5 h-5" /> გადასარეკია <Kbd>C</Kbd>
+            </Button>
+            <Button disabled={busy || !can("cancel")} onClick={onOpenCancel} variant="outline" className="w-full h-12 text-base font-extrabold border-red-400 text-red-700 gap-1">
+              <XCircle className="w-5 h-5" /> გაუქმდა <Kbd>X</Kbd>
+            </Button>
+            <UndoButton className="w-full" />
+            {order.support_hold
+              ? <div className="text-xs font-semibold text-muted-foreground">⚑ მხარდაჭერაშია / in support</div>
+              : <IssueFlagButton demo={demo} orderId={order.id} source="call_queue" className="w-full" onCreated={onIssue} />}
+          </aside>
+
+          {/* Mobile: sticky bottom bar */}
+          <div className={`lg:hidden fixed inset-x-0 ${demo ? "bottom-16" : "bottom-0"} z-40 border-t border-border bg-background/95 backdrop-blur px-3 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] space-y-2`}>
+            <div className="flex gap-2">
+              <CallButton demo={demo} orderId={order.id} phone={order.customer_phone} customerName={order.customer_name} className="flex-1 h-11 text-base shadow-lg" />
+              {!order.support_hold && <IssueFlagButton demo={demo} orderId={order.id} source="call_queue" className="h-11" onCreated={onIssue} />}
+            </div>
+            {act?.note && <div className="text-xs font-semibold text-amber-800 truncate">{act.note}</div>}
+            <Button disabled={busy || !can("confirm")} onClick={onConfirm} className="w-full h-14 text-lg font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white gap-1">
+              <CheckCircle2 className="w-5 h-5" /> დადასტურდა · {Number(order.total).toFixed(2)} ₾
+            </Button>
+            <div className="grid grid-cols-3 gap-2">
+              <Button disabled={busy || !can("no_answer")} onClick={onNoAnswer} variant="outline" className="h-12 text-sm font-extrabold border-amber-400 text-amber-800 px-1"><PhoneOff className="w-4 h-4" /> არ პასუხობს</Button>
+              <Button disabled={busy || !can("callback")} onClick={onOpenCallback} variant="outline" className="h-12 text-sm font-extrabold border-blue-400 text-blue-800 px-1"><RotateCcw className="w-4 h-4" /> გადარეკვა</Button>
+              <Button disabled={busy || !can("cancel")} onClick={onOpenCancel} variant="outline" className="h-12 text-sm font-extrabold border-red-400 text-red-700 px-1"><XCircle className="w-4 h-4" /> გაუქმდა</Button>
+            </div>
+          </div>
+        </div>);
+}
+
+function QueueSearchResults({ hits, actor, now, isAdmin, openHit, onClose, demo = false }: { hits: SearchHit[]; actor: string; now: number; isAdmin: boolean; openHit: (hit: SearchHit) => void; onClose: () => void; demo?: boolean }) {
+  return (<div className="rounded-xl border border-border bg-card p-2 space-y-2">
+          <div className="flex items-center justify-between px-1 text-xs text-muted-foreground">
+            <span className="font-bold">{hits.length} შეკვეთა · ახლიდან ძველისკენ / newest first</span>
+            <button type="button" onClick={onClose} className="underline">დახურვა / Close</button>
+          </div>
+          {hits.map((h, i) => {
+            const courier = h.current_courier_status || h.courier_status;
+            const lockedByOther = searchOpenDecision(h, actor).kind === "locked";
+            return (
+              <div key={h.id} className="relative">
+                <button
+                  type="button" onClick={() => void openHit(h)} aria-label={`Open order ${h.public_order_number}`}
+                  className={`w-full text-left rounded-lg border p-2.5 transition-colors hover:bg-muted/60 hover:border-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${i === 0 ? "border-primary/60 bg-primary/5" : "border-border bg-background"}`}
+                >
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+                    <b>{fmtDateTime(h.created_at)}</b>
+                    <span className="text-muted-foreground">#{h.public_order_number}</span>
+                    {i === 0 && <span className="rounded-full bg-primary text-primary-foreground px-2 py-0.5 text-[11px] font-bold">უახლესი / newest</span>}
+                    <b className="ml-auto text-base">{Number(h.total || 0).toFixed(2)} ₾</b>
+                  </div>
+                  <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                    <StatusChip o={h} />
+                    {courier && <span className="rounded-full border border-purple-300 bg-purple-50 text-purple-800 px-2 py-0.5 text-xs font-semibold">Onway: {courier}</span>}
+                    {lockedByOther && <span className="rounded-full border border-border bg-muted px-2 py-0.5 text-xs">🔒 {operatorName(h.queue_locked_by || "")}</span>}
+                  </div>
+                  <div className="mt-1 truncate text-xs text-muted-foreground">{itemsLine(h) || "—"}</div>
+                  <LastCallInfo order={h} now={now} />
+                </button>
+                {isAdmin && !demo && <Link to={`/admin/orders/${h.id}`} className="absolute right-2 bottom-1.5 text-[11px] underline text-muted-foreground">Open full page</Link>}
+              </div>
+            );
+          })}
+        </div>);
 }
 
 function Kbd({ children, className = "" }: { children: React.ReactNode; className?: string }) {
@@ -1097,4 +1107,76 @@ function TeamTab({ lockMinutes }: { lockMinutes: number }) {
       </div>
     </div>
   );
+}
+
+
+/** The live queue is not mounted in demo: no live queue effects, sessions or assignment services. */
+export function QueueTab({ liveAllowed = true }: { liveAllowed?: boolean }) {
+  const { role } = useAdminAuth();
+  const [enabled, setEnabled] = useState(false);
+  const [liveActive, setLiveActive] = useState(liveAllowed);
+  const demo = canUseQueueDemo(role) && enabled;
+  return <>
+    {canUseQueueDemo(role) && <div className="flex items-center gap-2 my-2">
+      <Button size="sm" variant={demo ? "default" : "outline"} aria-pressed={demo} disabled={!demo && liveAllowed && liveActive}
+        title={!demo && liveActive ? "Finish the real order before starting demo" : undefined} onClick={() => setEnabled(v => !v)}>🎬 Demo</Button>
+    </div>}
+    {demo ? <DemoQueueTab /> : liveAllowed ? <LiveQueueTab onActivity={setLiveActive} /> : null}
+  </>;
+}
+
+function DemoQueueTab() {
+  const { toast } = useToast();
+  const [scenario, setScenario] = useState<DemoScenario>("new");
+  const [order, setOrder] = useState<QOrder | null>(() => makeDemoOrder("new"));
+  const [history, setHistory] = useState(() => demoHistory("new"));
+  const [search, setSearch] = useState("");
+  const [hits, setHits] = useState<SearchHit[]>([]);
+  const [openedFrom, setOpenedFrom] = useState<"queue" | "search">("queue");
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const [callbackOpen, setCallbackOpen] = useState(false);
+  const [returnOpen, setReturnOpen] = useState(false);
+  const [restoreStock, setRestoreStock] = useState(true);
+  const [undoneOrder, setUndoneOrder] = useState<QOrder | null>(null);
+  const addr = useAddressFields(DEMO_CITIES);
+  useEffect(() => { if (order) addr.reset(order); }, [order?.id]);
+  const notice = () => toast({ title: DEMO_TOAST });
+  const pick = (key: DemoScenario) => {
+    setScenario(key); setCancelOpen(false); setCallbackOpen(false); setReturnOpen(false); setUndoneOrder(null);
+    setSearch(key === "search" ? "555000000" : ""); setOpenedFrom("queue");
+    setHits(key === "search" ? demoSearchOrders().map(o => ({ ...o, current_courier_status: o.onway_last_status, courier_status: null })) : []);
+    setOrder(key === "search" ? null : makeDemoOrder(key)); setHistory(demoHistory(key));
+  };
+  const finish = () => { setUndoneOrder(order); setOrder(null); setCancelOpen(false); setCallbackOpen(false); notice(); };
+  const confirmDemo = () => {
+    const v = addr.validateForConfirm();
+    if (!v.ok) { toast({ title: "მიუთითეთ მისამართი", description: v.message, variant: "destructive" }); return; }
+    finish();
+  };
+  const undo = () => { if (!undoneOrder) return; setOrder(undoneOrder); setUndoneOrder(null); notice(); };
+  const UndoButton = ({ className = "" }: { className?: string }) => <Button size="sm" variant="outline" className={`gap-1 ${className}`} disabled={!undoneOrder} onClick={undo}><Undo2 className="w-4 h-4" /> Undo last <Kbd>Z</Kbd></Button>;
+  const searchLocally = () => { setHits(demoSearchOrders().map(o => ({ ...o, current_courier_status: o.onway_last_status, courier_status: null }))); };
+  return <div data-call-queue-demo className={`space-y-3 ${order ? "pb-48 lg:pb-0" : ""}`}>
+    <div className="flex flex-wrap gap-1.5" aria-label="Demo scenarios">
+      {DEMO_SCENARIOS.map(([key, label]) => <Button key={key} size="sm" variant={scenario === key ? "default" : "outline"} className="h-auto min-h-8 text-xs whitespace-normal text-left" onClick={() => pick(key)}>{label}</Button>)}
+    </div>
+    <div className="queue-demo-banner border rounded-md px-3 py-1.5 text-xs font-bold flex justify-between items-center">🎬 DEMO <UndoButton /></div>
+    <form className="flex gap-2" onSubmit={e => { e.preventDefault(); searchLocally(); }}>
+      <div className="relative flex-1"><Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+        <Input aria-label="Search by phone" value={search} onChange={e => setSearch(e.target.value)} placeholder="კლიენტის ტელეფონი (ან შეკვეთის #) / customer phone" className="pl-9 h-11 text-base" /></div>
+      <Button type="submit" className="h-11 gap-1"><Search className="w-4 h-4" /> ძებნა</Button>
+    </form>
+    {!!hits.length && <QueueSearchResults hits={hits} actor="demo" now={Date.now()} isAdmin demo onClose={() => setHits([])} openHit={hit => {
+      const o = demoSearchOrders().find(o => o.id === hit.id); if (!o) return;
+      setOrder(o); setHistory(demoHistory(o.id.replace("demo-order-", "") as DemoScenario)); setHits([]); setOpenedFrom("search");
+    }} />}
+    {order ? <QueueOrderCard demo mockOrders={history} order={order} actor="demo" addr={addr} now={Date.now()} busy={false} openedFrom={openedFrom}
+      closeSearchOrder={() => setOrder(null)} onConfirm={confirmDemo} onNoAnswer={finish} onOpenCallback={() => setCallbackOpen(true)} onOpenCancel={() => setCancelOpen(true)}
+      onItemsChanged={patch => setOrder(o => o ? { ...o, ...patch } : o)} onCreateReturn={() => setReturnOpen(true)} onIssue={finish} UndoButton={UndoButton} />
+      : <Button className="w-full h-16 text-lg font-extrabold" onClick={() => pick(DEMO_SCENARIOS[(DEMO_SCENARIOS.findIndex(([key]) => key === scenario) + 1) % DEMO_SCENARIOS.length][0])}>შემდეგი შეკვეთა / Next order</Button>}
+    <CancelReasonModal open={cancelOpen} orderNumber={order?.public_order_number} callAttemptCount={order?.call_attempt_count ?? 0} onCancel={() => setCancelOpen(false)} onConfirm={finish}
+      restoreStock={restoreStock} onRestoreStockChange={setRestoreStock} hiddenReasons={["no_answer_after_attempts"]} minOtherNoteLength={5} />
+    <CallbackPickerModal open={callbackOpen} onCancel={() => setCallbackOpen(false)} onConfirm={finish} />
+    {order && <CreateReturnModal demo mockOrders={history} open={returnOpen} orderId={order.id} actor="demo" onClose={() => setReturnOpen(false)} onCreated={finish} />}
+  </div>;
 }

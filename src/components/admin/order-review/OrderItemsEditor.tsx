@@ -8,6 +8,7 @@ import { Loader2, RotateCcw, Plus, Minus, Trash2, Search, AlertTriangle } from "
 import LandingQtyDiscountActions from "@/components/admin/LandingQtyDiscountActions";
 import { getTieredLineTotal, getTieredUnitPrice } from "@/lib/landingDiscounts";
 import { markAction } from "@/lib/operatorSession";
+import { DEMO_PRODUCTS, DEMO_TOAST } from "@/lib/callQueueDemo";
 import { normalizeOrderAmounts } from "@/lib/orderPricing";
 
 export interface EditorItem {
@@ -34,6 +35,7 @@ export interface EditorOrder {
 interface ProductSearchResult { id: string; title: string; sku: string; price: number; image: string; available: boolean }
 
 interface Props {
+  demo?: boolean;
   order: EditorOrder;
   actor: string;
   saving: boolean;
@@ -43,12 +45,18 @@ interface Props {
 }
 
 /** Product list editor shared by the quick-review pop-up and the Call Queue. Remount (key) per order. */
-export default function OrderItemsEditor({ order, actor, saving, onChanged, onCreateReturn }: Props) {
+export default function OrderItemsEditor({ order, actor, saving, onChanged, onCreateReturn, demo = false }: Props) {
   const { toast } = useToast();
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [searchResults, setSearchResults] = useState<ProductSearchResult[]>([]);
   const [searching, setSearching] = useState(false);
+
+  const applyDemoItems = (list: EditorItem[]) => {
+    const normalized = normalizeOrderAmounts(list.reduce((sum, it) => sum + it.line_total, 0), order.shipping_fee, order.discount_total);
+    onChanged({ order_items: list, subtotal: normalized.subtotal, total: normalized.total });
+    toast({ title: DEMO_TOAST });
+  };
 
   const refreshItemsAndTotals = useCallback(async () => {
     const { data: items } = await supabase
@@ -66,6 +74,11 @@ export default function OrderItemsEditor({ order, actor, saving, onChanged, onCr
 
   const changeItemQty = async (item: EditorItem, nextQty: number) => {
     if (nextQty < 1) return;
+    if (demo) {
+      const base = DEMO_PRODUCTS.find(p => p.sku === item.sku)?.price ?? item.unit_price;
+      applyDemoItems(order.order_items.map(i => i.id === item.id ? { ...i, quantity: nextQty, unit_price: getTieredUnitPrice(base, nextQty, i.sku), line_total: getTieredLineTotal(base, nextQty, i.sku) } : i));
+      return;
+    }
     let basePrice = Number(item.unit_price);
     const { data: prod } = await supabase.from("products").select("price").eq("sku", item.sku).limit(1).maybeSingle();
     if (prod?.price != null) basePrice = Number(prod.price);
@@ -86,6 +99,7 @@ export default function OrderItemsEditor({ order, actor, saving, onChanged, onCr
 
   const removeItem = async (item: EditorItem) => {
     if (!confirm(`${item.title} — წავშალო შეკვეთიდან?`)) return;
+    if (demo) { applyDemoItems(order.order_items.filter(i => i.id !== item.id)); return; }
     const { error } = await supabase.from("order_items").delete().eq("id", item.id);
     if (error) { toast({ title: "Failed", variant: "destructive" }); return; }
     await supabase.from("order_events").insert({
@@ -101,6 +115,7 @@ export default function OrderItemsEditor({ order, actor, saving, onChanged, onCr
     if (!searchOpen) return;
     const term = searchTerm.trim();
     if (term.length < 2) { setSearchResults([]); return; }
+    if (demo) { setSearching(false); setSearchResults(DEMO_PRODUCTS.filter(p => `${p.title} ${p.sku}`.toLowerCase().includes(term.toLowerCase()))); return; }
     let cancelled = false;
     setSearching(true);
     const t = setTimeout(async () => {
@@ -114,10 +129,15 @@ export default function OrderItemsEditor({ order, actor, saving, onChanged, onCr
       setSearching(false);
     }, 220);
     return () => { cancelled = true; clearTimeout(t); };
-  }, [searchTerm, searchOpen]);
+  }, [searchTerm, searchOpen, demo]);
 
   const addProduct = async (p: ProductSearchResult) => {
     const existing = order.order_items.find((i) => !i.is_gift && (i.product_id === p.id || i.sku === p.sku));
+    if (demo) {
+      if (existing) await changeItemQty(existing, existing.quantity + 1);
+      else applyDemoItems([...order.order_items, { id: `demo-added-${p.id}`, product_id: p.id, title: p.title, sku: p.sku, quantity: 1, unit_price: p.price, line_total: p.price, image_url: p.image, is_gift: false }]);
+      setSearchTerm(""); setSearchResults([]); return;
+    }
     if (existing) {
       await changeItemQty(existing, existing.quantity + 1);
       toast({ title: "პროდუქტი უკვე იყო — რაოდენობა გაიზარდა" });
@@ -218,6 +238,7 @@ export default function OrderItemsEditor({ order, actor, saving, onChanged, onCr
 
       {order.order_items && order.order_items.filter((i) => !i.is_gift).length === 1 && (
         <LandingQtyDiscountActions
+          demoApply={demo ? (qty) => { const item = order.order_items.find(i => !i.is_gift); if (item) void changeItemQty(item, qty); } : undefined}
           orderId={order.id}
           items={order.order_items.filter((i) => !i.is_gift).map((it) => ({
             id: it.id, sku: it.sku, title: it.title, quantity: it.quantity,

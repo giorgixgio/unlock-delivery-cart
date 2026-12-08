@@ -11,6 +11,9 @@
 
 @layer base {
   :root {
+    --queue-demo-surface: 48 100% 94%;
+    --queue-demo-foreground: 38 85% 24%;
+    --queue-demo-border: 45 95% 56%;
     --background: 0 0% 97%;
     --foreground: 0 0% 10%;
 
@@ -1059,3 +1062,12 @@
 @keyframes scratch-pop { from { transform:scale(.7); opacity:0; } to { transform:scale(1); opacity:1; } }
 @keyframes scratch-bob { 0%,100% { transform:translateY(0) rotate(-6deg); } 50% { transform:translateY(-6px) rotate(6deg); } }
 @media (prefers-reduced-motion: reduce) { .scratch-card,.scratch-gift-icon { animation:none; } }
+
+.queue-demo-banner { background: hsl(var(--queue-demo-surface)); color: hsl(var(--queue-demo-foreground)); border-color: hsl(var(--queue-demo-border)); }
+
+@media (max-width: 1023px) {
+  [data-call-queue-demo] .lg\:grid > div:first-child { min-width: 0; }
+  [data-call-queue-demo] section > .flex.items-center.justify-between.mb-2 { flex-wrap: wrap; gap: .5rem; }
+  [data-call-queue-demo] section > .flex.items-center.justify-between.mb-2 > .flex { flex-wrap: wrap; }
+  [data-call-queue-demo] section .font-medium.truncate { white-space: normal; overflow-wrap: anywhere; }
+}

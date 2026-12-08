@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Loader2, XCircle, ChevronDown, ExternalLink, AlertTriangle, GitMerge } from "lucide-react";
+import { demoItem, DEMO_TOAST } from "@/lib/callQueueDemo";
 import ManualMergeModal from "@/components/admin/ManualMergeModal";
 import { cancelOrderWithReason } from "@/lib/callAttemptService";
 import { currentSessionId } from "@/lib/operatorSession";
@@ -43,6 +44,8 @@ const BADGE_CLS: Record<string, string> = {
 };
 
 interface Props {
+  demo?: boolean;
+  mockOrders?: HistOrder[];
   order: { id: string; customer_phone: string; is_fulfilled?: boolean | null };
   currentSkus: string[];
   actor: string;
@@ -52,7 +55,7 @@ interface Props {
   readOnly?: boolean;
 }
 
-export default function PreviousOrdersPanel({ order, currentSkus, actor, accordion = false, readOnly = false }: Props) {
+export default function PreviousOrdersPanel({ order, currentSkus, actor, accordion = false, readOnly = false, demo = false, mockOrders }: Props) {
   const navigate = useNavigate();
   const { toast } = useToast();
   const [prevOrders, setPrevOrders] = useState<PrevOrder[]>([]);
@@ -68,6 +71,7 @@ export default function PreviousOrdersPanel({ order, currentSkus, actor, accordi
   useEffect(() => {
     setExpandedPrevId(null);
     setOpen(!accordion);
+    if (demo) { setPrevOrders(mockOrders ?? []); setPrevLoading(false); setPrevItemsById({}); return; }
     if (!order.customer_phone || !order.id) { setPrevOrders([]); return; }
     const last9 = order.customer_phone.replace(/\D/g, "").slice(-9);
     if (last9.length < 6) { setPrevOrders([]); return; }
@@ -81,7 +85,7 @@ export default function PreviousOrdersPanel({ order, currentSkus, actor, accordi
       setPrevLoading(false);
     })();
     return () => { cancelled = true; };
-  }, [order.id, order.customer_phone, accordion]);
+  }, [order.id, order.customer_phone, accordion, demo, mockOrders]);
 
   const cancellablePrev = useMemo(() => prevOrders.filter((p) => !NON_CANCELLABLE.includes(p.status)), [prevOrders]);
   const summary = useMemo(() => summarizePreviousOrders(prevOrders, currentSkus, new Date()), [prevOrders, currentSkus]);
@@ -95,6 +99,7 @@ export default function PreviousOrdersPanel({ order, currentSkus, actor, accordi
   const handleBulkCancelPrev = useCallback(async () => {
     if (cancellablePrev.length === 0) return;
     if (!confirm(`${cancellablePrev.length} წინა შეკვეთა გაუქმდება (დუბლიკატი). გავაგრძელო?`)) return;
+    if (demo) { setPrevOrders(list => list.map(p => cancellablePrev.some(c => c.id === p.id) ? { ...p, status: "canceled" } : p)); toast({ title: DEMO_TOAST }); return; }
     setBulkCanceling(true);
     let ok = 0, fail = 0;
     for (const p of cancellablePrev) {
@@ -110,21 +115,23 @@ export default function PreviousOrdersPanel({ order, currentSkus, actor, accordi
       title: fail === 0 ? `გაუქმდა ${ok} წინა შეკვეთა` : `გაუქმდა ${ok}, ვერ ${fail}`,
       variant: fail === 0 ? undefined : "destructive",
     });
-  }, [cancellablePrev, actor, toast]);
+  }, [cancellablePrev, actor, toast, demo]);
 
   const togglePrevExpand = useCallback(async (id: string) => {
     if (expandedPrevId === id) { setExpandedPrevId(null); return; }
     setExpandedPrevId(id);
+    if (demo) { setPrevItemsById(m => ({ ...m, [id]: (prevOrders.find(p => p.id === id)?.order_items ?? []).map(i => ({ ...demoItem(), ...i })) })); return; }
     if (!prevItemsById[id]) {
       setPrevItemsLoading(id);
       const { data } = await supabase.from("order_items").select("sku, title, quantity, unit_price, image_url").eq("order_id", id);
       setPrevItemsById((m) => ({ ...m, [id]: (data || []) as any }));
       setPrevItemsLoading(null);
     }
-  }, [expandedPrevId, prevItemsById]);
+  }, [expandedPrevId, prevItemsById, demo, prevOrders]);
 
   const cancelSinglePrev = useCallback(async (p: PrevOrder) => {
     if (!confirm(`შეკვეთა #${p.public_order_number} გაუქმდება (დუბლიკატი). გავაგრძელო?`)) return;
+    if (demo) { setPrevOrders(list => list.map(x => x.id === p.id ? { ...x, status: "canceled" } : x)); toast({ title: DEMO_TOAST }); return; }
     setCancelingPrevId(p.id);
     const ok = await cancelOrderWithReason(
       p.id, actor, "duplicate_order", "Canceled as duplicate from quick review",
@@ -137,7 +144,7 @@ export default function PreviousOrdersPanel({ order, currentSkus, actor, accordi
     } else {
       toast({ title: "გაუქმება ვერ მოხერხდა", variant: "destructive" });
     }
-  }, [actor, toast]);
+  }, [actor, toast, demo]);
 
   if (!prevLoading && prevOrders.length === 0) return null;
 
@@ -216,7 +223,7 @@ export default function PreviousOrdersPanel({ order, currentSkus, actor, accordi
                         {cancelingPrevId === p.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <XCircle className="w-3.5 h-3.5" />}
                       </button>
                     )}
-                    <button type="button" onClick={() => navigate(`/admin/orders/${p.id}`)} className="p-1 rounded hover:bg-muted text-primary"
+                    <button type="button" onClick={() => demo ? toast({ title: DEMO_TOAST }) : navigate(`/admin/orders/${p.id}`)} className="p-1 rounded hover:bg-muted text-primary"
                       title="Advanced" aria-label="Open advanced">
                       <ExternalLink className="w-3.5 h-3.5" />
                     </button>
@@ -268,6 +275,10 @@ export default function PreviousOrdersPanel({ order, currentSkus, actor, accordi
       ))}
       {mergeWithPrevId && (
         <ManualMergeModal
+          mockOrders={demo ? [
+            { id: order.id, public_order_number: "DEMO-current", created_at: new Date().toISOString(), customer_name: "ნინო გელაშვილი", customer_phone: order.customer_phone, total: 30, status: "new", is_fulfilled: false, version: 1, order_items: [demoItem()] },
+            ...prevOrders.filter(p => p.id === mergeWithPrevId).map(p => ({ ...p, customer_name: "ნინო გელაშვილი", customer_phone: order.customer_phone, is_fulfilled: false, version: 1, order_items: (p.order_items ?? []).map(i => ({ ...demoItem(), ...i })) })),
+          ] : undefined}
           open={!!mergeWithPrevId}
           orderIds={[order.id, mergeWithPrevId]}
           onClose={() => setMergeWithPrevId(null)}
@@ -275,7 +286,7 @@ export default function PreviousOrdersPanel({ order, currentSkus, actor, accordi
             const id = mergeWithPrevId;
             setMergeWithPrevId(null);
             setPrevOrders((list) => list.map((x) => x.id === id ? { ...x, status: "merged" } : x));
-            toast({ title: "შერწყმა დასრულდა ✓" });
+            toast({ title: demo ? DEMO_TOAST : "შერწყმა დასრულდა ✓" });
           }}
         />
       )}

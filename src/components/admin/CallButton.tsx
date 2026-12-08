@@ -7,6 +7,7 @@ import { toast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 
 interface CallButtonProps {
+  demo?: boolean;
   orderId: string;
   phone: string;
   customerName?: string | null;
@@ -20,7 +21,7 @@ interface CallButtonProps {
  * (so their other device reacts). Phones get a real <a href="tel:"> tap;
  * desktops only send the call to the phone unless the per-device setting is on.
  */
-const CallButton = ({ orderId, phone, customerName, label = "დარეკვა", className }: CallButtonProps) => {
+const CallButton = ({ orderId, phone, customerName, label = "დარეკვა", className, demo = false }: CallButtonProps) => {
   const { user } = useAdminAuth();
   const telHref = toTelHref(phone);
   const desktop = isDesktopDevice();
@@ -36,6 +37,8 @@ const CallButton = ({ orderId, phone, customerName, label = "დარეკვ�
       {label}
     </>
   );
+
+  if (demo) return <Button size="sm" className={cn("gap-1.5", className)} aria-label={`Call ${phone}`} onClick={(e) => { e.preventDefault(); e.stopPropagation(); toast({ title: "DEMO — არაფერი შენახულა" }); }}>{content}</Button>;
 
   if (desktop && !openTel) {
     return (

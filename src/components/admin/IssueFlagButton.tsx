@@ -6,7 +6,7 @@ import { useToast } from "@/hooks/use-toast";
 import { createSupportTicket, ISSUE_REASONS, type IssueReason } from "@/lib/supportTickets";
 
 /** Low-key hand-off: creates an operator_flag ticket and takes the lead out of the call queue. */
-export default function IssueFlagButton({ orderId, source, onCreated, className }: { orderId: string; source: "call_queue" | "quick_review"; onCreated?: () => void; className?: string }) {
+export default function IssueFlagButton({ orderId, source, onCreated, className, demo = false }: { demo?: boolean; orderId: string; source: "call_queue" | "quick_review"; onCreated?: () => void; className?: string }) {
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState<IssueReason | null>(null);
@@ -14,6 +14,7 @@ export default function IssueFlagButton({ orderId, source, onCreated, className 
   const [busy, setBusy] = useState(false);
   const submit = async () => {
     if (!reason) return;
+    if (demo) { toast({ title: "DEMO — არაფერი შენახულა" }); setOpen(false); setReason(null); setText(""); onCreated?.(); return; }
     setBusy(true);
     try {
       const r = await createSupportTicket(orderId, reason, text, source);

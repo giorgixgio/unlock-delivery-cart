@@ -6,7 +6,7 @@ import { GitMerge, Loader2, X, AlertTriangle } from "lucide-react";
 import { logSystemEvent } from "@/lib/systemEventService";
 import { normalizeOrderAmounts } from "@/lib/orderPricing";
 
-interface MergeOrder {
+export interface MergeOrder {
   id: string;
   public_order_number: string;
   created_at: string;
@@ -20,13 +20,14 @@ interface MergeOrder {
 }
 
 interface ManualMergeModalProps {
+  mockOrders?: MergeOrder[];
   open: boolean;
   orderIds: string[];
   onClose: () => void;
   onComplete: () => void;
 }
 
-const ManualMergeModal = ({ open, orderIds, onClose, onComplete }: ManualMergeModalProps) => {
+const ManualMergeModal = ({ open, orderIds, onClose, onComplete, mockOrders }: ManualMergeModalProps) => {
   const { toast } = useToast();
   const [orders, setOrders] = useState<MergeOrder[]>([]);
   const [loading, setLoading] = useState(true);
@@ -35,6 +36,7 @@ const ManualMergeModal = ({ open, orderIds, onClose, onComplete }: ManualMergeMo
 
   useEffect(() => {
     if (!open || orderIds.length < 2) return;
+    if (mockOrders) { setOrders(mockOrders); setPrimaryId(mockOrders[0]?.id ?? ""); setLoading(false); return; }
     (async () => {
       setLoading(true);
       const { data } = await supabase
@@ -48,7 +50,7 @@ const ManualMergeModal = ({ open, orderIds, onClose, onComplete }: ManualMergeMo
       if (fetched.length > 0) setPrimaryId(fetched[0].id);
       setLoading(false);
     })();
-  }, [open, orderIds]);
+  }, [open, orderIds, mockOrders]);
 
   if (!open) return null;
 
@@ -90,9 +92,11 @@ const ManualMergeModal = ({ open, orderIds, onClose, onComplete }: ManualMergeMo
 
   const handleMerge = async () => {
     if (!canMerge) return;
+    if (mockOrders) { toast({ title: "DEMO — არაფერი შენახულა" }); onComplete(); onClose(); return; }
     setMerging(true);
 
-    const primary = orders.find(o => o.id === primaryId)!;
+    const primary = orders.find(o => o.id === primaryId);
+    if (!primary) { setMerging(false); return; }
     const secondaryOrders = orders.filter(o => o.id !== primaryId);
     const secondaryIds = secondaryOrders.map(o => o.id);
 

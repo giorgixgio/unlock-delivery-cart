@@ -17,6 +17,7 @@ interface Item {
 }
 
 interface Props {
+  demoApply?: (qty: 1 | 2 | 3) => void;
   orderId: string;
   items: Item[];
   actor: string;
@@ -30,7 +31,7 @@ interface Props {
  * unit_price at qty=1 as the base. For qty>1 it rewrites unit_price so
  * line_total matches the landing-page discounted total.
  */
-const LandingQtyDiscountActions = ({ orderId, items, actor, disabled, onApplied }: Props) => {
+const LandingQtyDiscountActions = ({ orderId, items, actor, disabled, onApplied, demoApply }: Props) => {
   const { toast } = useToast();
   const [busy, setBusy] = useState<number | null>(null);
 
@@ -45,6 +46,7 @@ const LandingQtyDiscountActions = ({ orderId, items, actor, disabled, onApplied 
       : Number(item.unit_price);
 
   const apply = async (qty: 1 | 2 | 3) => {
+    if (demoApply) { demoApply(qty); return; }
     setBusy(qty);
     try {
       const newLineTotal = getDiscountedTotal(basePrice, qty, item.sku);

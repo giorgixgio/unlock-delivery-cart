@@ -1,3 +1,7 @@
+# Roadmap — Call Queue onboarding demo
+- [x] Added 18 admin-only local scenarios, shared queue card/search, local item/history/issue/replacement dialogs and undo; live queue is unmounted in demo and active real orders block entry.
+- [x] 26 tests passed; signed-in temporary admin exercised call, discounts, confirm/address validation, callback/cancel, issue, history merge/cancel, replacement and search without a shift or any order/function requests. Mobile fits 390px; no page errors, preview clean. Blocked globally mounted cart tracking during demo; temporary admin access removed.
+
 # Roadmap — Remove Dana free gift
 - [x] Removed the offer, landing gift blocks and stale checkout gift inclusion; 22 tests pass and mobile/desktop intercepted orders contain only paid Dana units, with no runtime errors and clean preview build.
 - [x] Owner approved existing-order cleanup: removed 62 zero-price bottle-cutter gift lines from currently unshipped Dana orders (including one merged order), logged each removal, preserved paid items/totals/statuses; no cached labels existed and future labels derive from remaining order items.

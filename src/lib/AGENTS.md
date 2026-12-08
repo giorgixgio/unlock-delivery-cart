@@ -19,3 +19,5 @@
 - Scratch-card phone captures live in `scratch_leads` (never orders): anon writes only through the deduping `scratch_lead_submit` RPC, an orders AFTER INSERT trigger links leads by phone, and pure mirrors live in `src/lib/scratchLeads.ts`; the owner tester device (`scratch_tester`) suppresses all Meta events in `metaPixel.ts`, so lead stats and ad signals stay clean.
 - Standard landing/bundle shipping and whole-GEL order total normalization live in pure `src/lib/orderPricing.ts` (`STANDARD_SHIPPING_FEE`, `normalizeOrderTotal`, `normalizeOrderAmounts`), applied in `orderService.ts`, landing checkout modals, admin order editors, and mirrored in `normalize-and-score` auto-merges so fractional totals never reach the database or courier COD.
 - SKU-specific offer rounding uses `roundLandingSubtotal` in both quantity pricing and COD checkout before shipping normalization, so the popup cannot silently undo rounded offer totals.
+
+- Call Queue demo mode is admin-only, front-end mock, never writes; its isolated screen shares the live card and injects mock data into every action to keep onboarding away from real services.
