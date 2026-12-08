@@ -8,8 +8,10 @@ export const SCRATCH_REVEALED_KEY = "promo_0012_4_revealed";
 export const SCRATCH_ACTIVE_KEY = "promo_0012_4_activated";
 
 /** Only the real wood disc SKU; test SKUs never get the gift. */
+/** Scratcher retired for the wood disc (replaced by the 3-disc default pack). */
+export const SCRATCH_ENABLED = false;
 export function scratchGiftEligible(sku?: string | null): boolean {
-  return String(sku ?? "") === SCRATCH_GIFT_SKU && !isTestSku(sku);
+  return SCRATCH_ENABLED && String(sku ?? "") === SCRATCH_GIFT_SKU && !isTestSku(sku);
 }
 
 /** Paid line at the chosen qty + (when active) a separate 1-unit 0 ₾ gift line of the same SKU. */

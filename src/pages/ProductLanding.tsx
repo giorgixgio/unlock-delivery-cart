@@ -46,6 +46,7 @@ import { getSingleUpsellOffer } from "@/lib/singleUpsellOffers";
 import OnePlusOneOffer from "@/components/landing/OnePlusOneOffer";
 import FreeGiftCard from "@/components/landing/FreeGiftCard";
 import { getFreeGiftOffer } from "@/lib/freeGiftOffers";
+import { getDefaultLandingQty } from "@/lib/landingDiscounts";
 import { activateScratchGift, readScratch, scratchGiftEligible } from "@/lib/scratchGift";
 import { useScratchTrigger } from "@/hooks/useScratchTrigger";
 import ScratchGiftPopup from "@/components/landing/ScratchGiftPopup";
@@ -269,7 +270,7 @@ const GenericLanding = ({
   const oldPrice = landingReference(product.price, product.compareAtPrice);
   const badges = getDemoBadges(product.id);
 
-  const [selectedQty, setSelectedQty] = useState(1);
+  const [selectedQty, setSelectedQty] = useState(() => getDefaultLandingQty(product.sku));
   const showGiftBlocks = !!giftOffer && !!giftProduct;
   // Scratch-card +1 gift (wood disc only; never test SKUs). Persisted per visitor.
   const scratchEligible = scratchGiftEligible(product.sku) && !cameraPresentation && !satoriPresentation && !keratinPresentation;

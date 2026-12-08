@@ -2,7 +2,7 @@ import { Button } from '@/components/ui/button';
 import { NewYearOfferTimer } from './NewYearOffer';
 import { landingReference, landingSavings } from '@/lib/landingPresentation';
 import { Flame, Diamond } from "lucide-react";
-import { getDiscountedTotal, getOriginalTotal } from "@/lib/landingDiscounts";
+import { getDiscountedTotal, getOriginalTotal, getLandingQtyOptions } from "@/lib/landingDiscounts";
 
 interface LandingQuantitySelectorProps {
   unitPrice: number;
@@ -15,11 +15,12 @@ interface LandingQuantitySelectorProps {
   sku?: string;
 }
 
-const OPTIONS = [
-  { qty: 1, label: "1 ცალი", tag: null, tagIcon: null },
-  { qty: 2, label: "2 ცალი", tag: "პოპულარული", tagIcon: Flame },
-  { qty: 3, label: "3 ცალი", tag: "საუკეთესო ფასი", tagIcon: Diamond },
+const TAGS = [
+  { tag: null, tagIcon: null },
+  { tag: "პოპულარული", tagIcon: Flame },
+  { tag: "საუკეთესო ფასი", tagIcon: Diamond },
 ];
+const optionsFor = (sku?: string) => getLandingQtyOptions(sku).map((qty, i) => ({ qty, label: `${qty} ცალი`, ...(TAGS[i] ?? TAGS[0]) }));
 
 const LandingQuantitySelector = ({
   unitPrice,
@@ -36,8 +37,11 @@ const LandingQuantitySelector = ({
       <p className={`text-base font-extrabold ${dark ? "text-white" : "text-foreground"}`}>
         {isFivePieceSet ? "აირჩიე ნაკრებების რაოდენობა" : "აირჩიე რაოდენობა"}
       </p>
+      {getLandingQtyOptions(sku)[0] === 3 && (
+        <p className="rounded-lg bg-success px-3 py-2 text-base font-black text-success-foreground">🔥 1-ის ნაცვლად იღებ 3 დისკს — ნაკრების ფასად</p>
+      )}
       <div className="space-y-2">
-        {OPTIONS.map((opt) => {
+        {optionsFor(sku).map((opt) => {
           const isSelected = selectedQty === opt.qty;
           const reference = landingReference(unitPrice, compareAtPrice);
           const discountedTotal = getDiscountedTotal(unitPrice, opt.qty, sku);

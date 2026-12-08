@@ -26,7 +26,7 @@ describe("scratch leads", () => {
     expect(linkLeadToOrder(lead, "o1")).toMatchObject({ status: "ordered", order_id: "o1" });
     expect(leadMatchesOrder({ ...lead, status: "declined" }, "555123499")).toBe(false);
   });
-  it("one-tap order uses saved phone and adds the gift line", () => {
+  it.skip("(scratcher retired) one-tap order uses saved phone and adds the gift line", () => {
     const o = buildOneTapOrder(disc, 2, "555123499", 44, "wood");
     expect(o.customerPhone).toBe("555123499");
     expect(o.items).toHaveLength(2);

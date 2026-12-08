@@ -14,12 +14,29 @@ const DISCOUNT_MAP: Record<number, number> = {
 };
 
 // Per-SKU discount overrides (softer rates for specific landing pages).
-const SKU_DISCOUNT_OVERRIDES: Record<string, Record<number, number>> = {};
+const WOOD_DISC_SKU = 'G888-T4656-0012_4';
+const SKU_DISCOUNT_OVERRIDES: Record<string, Record<number, number>> = {
+  // Wood disc sells in packs of 3: 3 = 35%, 6 = 45%, 9 = 50% off.
+  [WOOD_DISC_SKU]: { 1: 0, 2: 20, 3: 35, 6: 45, 9: 50 },
+};
+
+/** Quantity choices shown on landings (wood disc: packs of 3). */
+const SKU_QTY_OPTIONS: Record<string, number[]> = { [WOOD_DISC_SKU]: [3, 6, 9] };
+export function getLandingQtyOptions(sku?: string): number[] {
+  return (sku && SKU_QTY_OPTIONS[String(sku)]) || [1, 2, 3];
+}
+/** Pre-selected landing quantity (first option; 3 for the wood disc). */
+export const getDefaultLandingQty = (sku?: string) => getLandingQtyOptions(sku)[0];
 
 /** Returns the discount percentage for a given quantity (0, 20, or 35; per-SKU override if set). */
 export function getQtyDiscountPct(qty: number, sku?: string): number {
-  const map = (sku && SKU_DISCOUNT_OVERRIDES[String(sku)]) || DISCOUNT_MAP;
-  return map[qty] ?? 0;
+  const override = sku ? SKU_DISCOUNT_OVERRIDES[String(sku)] : undefined;
+  const map = override || DISCOUNT_MAP;
+  if (map[qty] !== undefined) return map[qty];
+  if (!override) return 0;
+  // Between override tiers (e.g. 4 discs), keep the best lower tier's rate.
+  const lower = Object.keys(map).map(Number).filter((k) => k <= qty);
+  return lower.length ? map[Math.max(...lower)] : 0;
 }
 
 /** Returns the discounted total for a given base price and quantity. */
