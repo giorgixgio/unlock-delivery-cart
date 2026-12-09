@@ -10,14 +10,13 @@ describe("scratch-card +1 gift", () => {
     expect(itemsRevenue(buildScratchGiftItems(disc, 2, true))).toBe(48);
     expect(itemsRevenue(buildScratchGiftItems(disc, 2, false))).toBe(48);
   });
-  it("units to pack = chosen qty + 1", () => {
-    expect(unitsToPack(buildScratchGiftItems(disc, 2, true))).toBe(3);
+  it("retired scratcher packs exactly the chosen qty, never an extra unit", () => {
+    expect(unitsToPack(buildScratchGiftItems(disc, 2, true))).toBe(2);
     expect(unitsToPack(buildScratchGiftItems(disc, 1, false))).toBe(1);
   });
-  it("gift is a separate 0 ₾ line flagged as gift", () => {
-    const g = buildScratchGiftItems(disc, 3, true)[1];
-    expect(g).toMatchObject({ quantity: 1, isGift: true });
-    expect(g.product.price).toBe(0);
+  it("retired scratcher adds no gift line even when a reveal is flagged", () => {
+    expect(buildScratchGiftItems(disc, 3, true)).toHaveLength(1);
+    expect(scratchGiftEligible(SCRATCH_GIFT_SKU)).toBe(false);
   });
   it("never applies to test SKUs or other products", () => {
     expect(scratchGiftEligible("testtaro")).toBe(false);
@@ -33,7 +32,7 @@ describe("scratch-card +1 gift", () => {
 describe("courier label / Onway with gift", () => {
   const items = [{ sku: SCRATCH_GIFT_SKU, quantity: 2, title: "ხის დისკი" }, { sku: SCRATCH_GIFT_SKU, quantity: 1, title: "ხის დისკი", is_gift: true }];
   it("label text includes the gift in the total", () => {
-    expect(courierLabelText("S-0001", items, { [SCRATCH_GIFT_SKU]: "B12" })).toBe("[S-0001] B12 - 3 (+1 საჩუქარი)");
+    expect(courierLabelText("S-0001", items, { [SCRATCH_GIFT_SKU]: "B12" })).toBe("[S-0001] B12 - დისკი 3 ცალი (+1 საჩუქარი)");
     expect(itemsDescription(items)).toBe("ხის დისკი x3 (+1 საჩუქარი)");
   });
   it("labels without a gift are unchanged", () => {
