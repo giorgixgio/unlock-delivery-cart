@@ -58,12 +58,13 @@ const EditableItemRow = ({ item, orderId, actor, canEdit, onUpdated }: EditableI
   }, [item.sku, item.id]);
 
   const previewTotal =
-    basePrice != null ? getTieredLineTotal(basePrice, qty, item.sku) : qty * Number(item.unit_price);
+    qty === item.quantity ? Number(item.line_total) : basePrice != null ? getTieredLineTotal(basePrice, qty, item.sku) : qty * Number(item.unit_price);
   const previewUnit =
-    basePrice != null ? getTieredUnitPrice(basePrice, qty, item.sku) : Number(item.unit_price);
+    qty === item.quantity ? Number(item.unit_price) : basePrice != null ? getTieredUnitPrice(basePrice, qty, item.sku) : Number(item.unit_price);
 
   const handleSave = async () => {
     if (qty < 1) return;
+    if (qty === item.quantity) { setEditing(false); return; }
     setSaving(true);
     try {
       const newLineTotal = previewTotal;
@@ -211,7 +212,7 @@ const EditableItemRow = ({ item, orderId, actor, canEdit, onUpdated }: EditableI
           <Button variant="outline" size="icon" className="h-7 w-7" onClick={() => setQty(qty + 1)} disabled={saving}>
             <Plus className="w-3 h-3" />
           </Button>
-          <Button variant="ghost" size="icon" className="h-7 w-7 text-emerald-600" onClick={handleSave} disabled={saving}>
+          <Button variant="ghost" size="icon" className="h-7 w-7 text-emerald-600" aria-label="Save quantity" onClick={handleSave} disabled={saving}>
             <Check className="w-4 h-4" />
           </Button>
           <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => { setEditing(false); setQty(item.quantity); }} disabled={saving}>
@@ -230,7 +231,7 @@ const EditableItemRow = ({ item, orderId, actor, canEdit, onUpdated }: EditableI
           </div>
           {canEdit && !item.is_gift && (
             <div className="flex gap-1">
-              <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setEditing(true)}>
+              <Button variant="ghost" size="icon" className="h-7 w-7" aria-label="Edit quantity" onClick={() => setEditing(true)}>
                 <Pencil className="w-3 h-3" />
               </Button>
               <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={handleDelete}>

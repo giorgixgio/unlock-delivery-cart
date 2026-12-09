@@ -32,10 +32,11 @@ const LandingQuantitySelector = ({
   sku,
 }: LandingQuantitySelectorProps) => {
   const isFivePieceSet = sku === "999999";
+  const isSticker = sku === "stikeri";
   return (
     <div className="space-y-2.5">
       <NewYearOfferTimer />
-      <p className={`text-base font-extrabold ${dark ? "text-white" : "text-foreground"}`}>
+      <p className={`text-base font-extrabold ${dark ? "text-primary-foreground" : "text-foreground"}`}>
         {isFivePieceSet ? "აირჩიე ნაკრებების რაოდენობა" : "აირჩიე რაოდენობა"}
       </p>
       {getLandingQtyOptions(sku)[0] === 3 && (
@@ -93,17 +94,22 @@ const LandingQuantitySelector = ({
                 <div className="text-left">
                   <span
                     className={`font-bold text-base ${
-                      dark ? "text-white" : "text-foreground"
+                      dark ? "text-primary-foreground" : "text-foreground"
                     }`}
                   >
-                    {isFivePieceSet ? `${opt.qty} ნაკრები` : opt.label}
+                    {isSticker ? `სულ ${opt.qty} ცალი` : isFivePieceSet ? `${opt.qty} ნაკრები` : opt.label}
                   </span>
+                  {isSticker && opt.qty > 1 && (
+                    <p className="mt-1 text-base font-bold text-primary">
+                      {opt.qty - 1} + 1 საჩუქრად
+                    </p>
+                  )}
                   {isFivePieceSet && (
                     <p className={`text-sm font-medium mt-0.5 ${dark ? "text-white/70" : "text-muted-foreground"}`}>
                       {opt.qty} × 5 = {opt.qty * 5} ცალი
                     </p>
                   )}
-                  {perUnit && (
+                  {perUnit && !isSticker && (
                     <p
                       className={`text-xs mt-0.5 ${
                         dark ? "text-white/50" : "text-muted-foreground"
@@ -117,7 +123,7 @@ const LandingQuantitySelector = ({
 
               {/* Right: price */}
               <div className="text-right flex items-baseline gap-1.5">
-                {hasDiscount && (
+                {hasDiscount && !isSticker && (
                   <span
                     className={`text-xs line-through ${
                       dark ? "text-white/30" : "text-muted-foreground"
@@ -133,7 +139,7 @@ const LandingQuantitySelector = ({
                 >
                     {Number(discountedTotal.toFixed(2))}₾
                 </span>
-                {hasDiscount && (
+                {hasDiscount && !isSticker && (
                   <span className="text-[10px] font-bold text-white bg-red-500 rounded px-1 py-0.5">
                     -{discountPct}%
                   </span>
@@ -141,7 +147,7 @@ const LandingQuantitySelector = ({
               </div>
 
               {/* Tag badge */}
-              {opt.tag && (
+              {opt.tag && !isSticker && (
                 <span
                   className={`absolute -top-2.5 right-3 text-[10px] font-extrabold px-2.5 py-0.5 rounded-full flex items-center gap-1 ${
                     opt.qty === 2

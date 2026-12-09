@@ -18,7 +18,7 @@ export function zoneForOrder(order: { normalized_city?: string | null; raw_city?
 }
 
 /** Gift SKUs printed as "+sku" so packers never forget the free extra. */
-export const PLUS_LABEL_SKUS = new Set(["stikeri"]);
+export const PLUS_LABEL_SKUS = new Set<string>();
 
 /**
  * SKUs whose picker line spells the item and its unit count out in words instead
@@ -44,6 +44,7 @@ export function skuWithQtyText(items: LabelItem[] | null | undefined, binBySku: 
   }
   return [...qtyBySku.entries()].map(([sku, q]) => {
     const gift = giftBySku.get(sku) || 0, extra = gift > 0 ? ` (+${gift} საჩუქარი)` : "";
+    if (sku === "stikeri") return `${sku} - ${q} ცალი`;
     if (PLUS_LABEL_SKUS.has(sku)) return `+${sku}${q > 1 ? ` - ${q}` : ""}${extra}`;
     const bin = (binBySku[sku] || "").trim() || sku;
     const tpl = LABEL_UNIT_TEMPLATES[sku];

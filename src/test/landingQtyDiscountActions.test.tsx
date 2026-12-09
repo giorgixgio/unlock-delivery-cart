@@ -40,12 +40,12 @@ import LandingQtyDiscountActions from "@/components/admin/LandingQtyDiscountActi
 const WOOD_DISC = "G888-T4656-0012_4";
 let selectedLineTotal = 0;
 
-function renderActions(quantity = 3, lineTotal = 29) {
+function renderActions(quantity = 3, lineTotal = 29, sku = WOOD_DISC) {
   return render(
     <LandingQtyDiscountActions
       orderId="order-1"
       actor="operator@example.com"
-      items={[{ id: "item-1", sku: WOOD_DISC, title: "ხის დისკი", quantity, unit_price: lineTotal / quantity, line_total: lineTotal }]}
+      items={[{ id: "item-1", sku, title: "ხის დისკი", quantity, unit_price: lineTotal / quantity, line_total: lineTotal }]}
       onApplied={mocks.onApplied}
     />,
   );
@@ -103,5 +103,16 @@ describe("Call Queue landing quantity offers", () => {
   it("saves the 9-disc pack at 65 GEL and 71 GEL with delivery", async () => {
     renderActions();
     await choosePack(9, 65, 7.22);
+  });
+});
+
+ describe("Stikeri operator offers", () => {
+  it("saves the second tier as 3 pieces and 37 GEL revenue", async () => {
+    renderActions(1, 24, "stikeri");
+    await choosePack(3, 37, 12.33);
+  });
+  it("saves the third tier as 4 pieces and 47 GEL revenue", async () => {
+    renderActions(1, 24, "stikeri");
+    await choosePack(4, 47, 11.75);
   });
 });

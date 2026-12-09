@@ -279,8 +279,10 @@ const CODFormModal = ({
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-bold text-foreground truncate">{product.title}</p>
                 <p className="text-xs text-muted-foreground">
-                  {quantity} ცალი × {unitPrice} ₾
-                  {discountPct > 0 && ` (-${discountPct}%)`}
+                  {product.sku === "stikeri" ? `სულ ${quantity} ცალი` : <>
+                    {quantity} ცალი × {unitPrice} ₾
+                    {discountPct > 0 && ` (-${discountPct}%)`}
+                  </>}
                 </p>
               </div>
               <p className="text-lg font-extrabold text-primary">{Number.isInteger(totalAfter) ? totalAfter : totalAfter.toFixed(2)} ₾</p>

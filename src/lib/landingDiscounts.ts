@@ -18,12 +18,13 @@ const WOOD_DISC_SKU = 'G888-T4656-0012_4';
 const SKU_DISCOUNT_OVERRIDES: Record<string, Record<number, number>> = {
   // Wood disc packs of 3 (exact totals pinned in SKU_FIXED_TOTALS: 3 = 29, 6 = 49, 9 = 65).
   [WOOD_DISC_SKU]: { 1: 0, 2: 20, 3: 59, 6: 65, 9: 69 },
+  stikeri: { 1: 0, 2: 20, 3: 49, 4: 51 },
 };
 /** Exact pack prices that win over the percentage maths. */
-const SKU_FIXED_TOTALS: Record<string, Record<number, number>> = { [WOOD_DISC_SKU]: { 3: 29, 6: 49, 9: 65 } };
+const SKU_FIXED_TOTALS: Record<string, Record<number, number>> = { [WOOD_DISC_SKU]: { 3: 29, 6: 49, 9: 65 }, stikeri: { 1: 24, 3: 37, 4: 47 } };
 
 /** Quantity choices shown on landings (wood disc: packs of 3). */
-const SKU_QTY_OPTIONS: Record<string, number[]> = { [WOOD_DISC_SKU]: [3, 6, 9] };
+const SKU_QTY_OPTIONS: Record<string, number[]> = { [WOOD_DISC_SKU]: [3, 6, 9], stikeri: [1, 3, 4] };
 export function getLandingQtyOptions(sku?: string): number[] {
   return (sku && SKU_QTY_OPTIONS[String(sku)]) || [1, 2, 3];
 }

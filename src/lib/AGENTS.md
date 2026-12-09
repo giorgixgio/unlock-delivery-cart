@@ -21,3 +21,5 @@
 - SKU-specific offer rounding uses `roundLandingSubtotal` in both quantity pricing and COD checkout before shipping normalization, so the popup cannot silently undo rounded offer totals.
 
 - Call Queue demo mode is admin-only, front-end mock, never writes; its isolated screen shares the live card and injects mock data into every action to keep onboarding away from real services.
+
+- SKU-specific fixed packs use shared landingDiscounts for storefront, checkout and operator edits; persist final unit counts and paid line totals so reporting reads agreed money, not catalog multiplication.

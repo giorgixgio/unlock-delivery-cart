@@ -55,6 +55,6 @@ describe("SKU 0017 gift", () => {
 import { skuWithQtyText } from "../../supabase/functions/_shared/courierLabel";
 describe("002 sticker gift", () => {
   it("gives stikeri free with 002", () => expect(getFreeGiftOffer("002")?.giftSku).toBe("stikeri"));
-  it("prints +stikeri on courier labels", () =>
-    expect(skuWithQtyText([{ sku: "002", quantity: 1 }, { sku: "stikeri", quantity: 1 }], { "002": "A1" })).toBe("A1 - 1, +stikeri"));
+  it("prints final stikeri quantity on courier labels", () =>
+    expect(skuWithQtyText([{ sku: "002", quantity: 1 }, { sku: "stikeri", quantity: 1 }], { "002": "A1" })).toBe("A1 - 1, stikeri - 1 ცალი"));
 });

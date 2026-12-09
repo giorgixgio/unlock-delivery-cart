@@ -239,3 +239,8 @@
 - [x] Added a presentation-only scratch reveal with optional saved phone; the gift block and one zero-price bottle-cutter order item stay unconditional, with a guard against checkout before gift data loads.
 - [x] Owner clarified 0012_1 is a bin: resolved its glass bottle cutter to catalog SKU G888-T4656-0012; catalog and inventory unchanged.
 - [x] 38 targeted tests pass; real dana mobile/desktop pages show the gift and scratch card without overflow. Intercepted checkout writes verify the exact zero-price gift after skipping and completing the scratch/phone step; no real orders created, no page errors, preview build clean.
+
+# Roadmap — Stikeri Option A
+- [x] Set exact 1/3/4-piece offers at 24/37/47 GEL with explicit final quantities and simple deal copy.
+- [x] Verified saved order/line revenue and operator quantities; labels show only stikeri and total pieces. Unchanged quantity saves preserve legacy prices; existing orders untouched.
+- [x] 76 targeted tests pass; mobile/desktop selections and both intercepted checkout flows preserve 3/37/43 and 4/47/53 quantities/subtotals/COD. Deployed both label consumers; preview build clean. No real orders or SMS sent.
