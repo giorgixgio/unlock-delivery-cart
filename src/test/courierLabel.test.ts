@@ -29,14 +29,14 @@ describe("courier label helper", () => {
       courierLabelText("S-0012", [{ sku: "G888-T4656-0012_4", quantity: 9 }], { "G888-T4656-0012_4": "0012_4" })
     ).toBe("[S-0012] 0012_4 - დისკი 9 ცალი");
   });
-  it("wood disc free units stay a separate gift note after the named count", () => {
+  it("wood disc prints only the total disc count, no gift note", () => {
     expect(
       courierLabelText(
         "S-0029",
         [{ sku: "G888-T4656-0012_4", quantity: 3 }, { sku: "G888-T4656-0012_4", quantity: 1, is_gift: true }],
         { "G888-T4656-0012_4": "0012_4" }
       )
-    ).toBe("[S-0029] 0012_4 - დისკი 4 ცალი (+1 საჩუქარი)");
+    ).toBe("[S-0029] 0012_4 - დისკი 4 ცალი");
   });
   it("other SKUs keep the plain bin - qty line", () => {
     expect(courierLabelText("S-0003", [{ sku: "002", quantity: 1 }], { "002": "002" })).toBe("[S-0003] 002 - 1");

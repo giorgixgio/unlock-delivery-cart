@@ -48,7 +48,7 @@ export function skuWithQtyText(items: LabelItem[] | null | undefined, binBySku: 
     const bin = (binBySku[sku] || "").trim() || sku;
     const tpl = LABEL_UNIT_TEMPLATES[sku];
     const body = tpl ? `${bin} - ${tpl.replace("{qty}", String(q))}` : `${bin} - ${q}`;
-    return `${body}${extra}`;
+    return tpl ? body : `${body}${extra}`;
   }).join(", ");
 }
 
