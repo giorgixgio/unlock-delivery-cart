@@ -21,6 +21,26 @@ describe("courier label helper", () => {
   it("label merges SKUs and uses bins", () => {
     expect(courierLabelText("S-0003", [{ sku: "A1", quantity: 1 }, { sku: "A1", quantity: 2 }, { sku: "B2" }], { A1: "12" })).toBe("[S-0003] 12 - 3, B2 - 1");
   });
+  it("wood disc line names the item so the pack count cannot be misread", () => {
+    expect(
+      courierLabelText("S-0012", [{ sku: "G888-T4656-0012_4", quantity: 3 }], { "G888-T4656-0012_4": "0012_4" })
+    ).toBe("[S-0012] 0012_4 - 3 ხის დისკი");
+    expect(
+      courierLabelText("S-0012", [{ sku: "G888-T4656-0012_4", quantity: 9 }], { "G888-T4656-0012_4": "0012_4" })
+    ).toBe("[S-0012] 0012_4 - 9 ხის დისკი");
+  });
+  it("wood disc free units stay a separate gift note after the named count", () => {
+    expect(
+      courierLabelText(
+        "S-0029",
+        [{ sku: "G888-T4656-0012_4", quantity: 3 }, { sku: "G888-T4656-0012_4", quantity: 1, is_gift: true }],
+        { "G888-T4656-0012_4": "0012_4" }
+      )
+    ).toBe("[S-0029] 0012_4 - 4 ხის დისკი (+1 საჩუქარი)");
+  });
+  it("other SKUs keep the plain bin - qty line", () => {
+    expect(courierLabelText("S-0003", [{ sku: "002", quantity: 1 }], { "002": "002" })).toBe("[S-0003] 002 - 1");
+  });
   it("tbilisi date rolls over at 20:00 UTC", () => {
     expect(tbilisiDateIso(new Date("2026-11-02T20:30:00Z"))).toBe("2026-11-03");
     expect(apiBatchName(5, new Date("2026-11-02T18:34:00Z"))).toBe("Onway API · 02 Nov 22:34 · 5 orders");

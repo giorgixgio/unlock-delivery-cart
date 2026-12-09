@@ -20,10 +20,20 @@ export function zoneForOrder(order: { normalized_city?: string | null; raw_city?
 /** Gift SKUs printed as "+sku" so packers never forget the free extra. */
 export const PLUS_LABEL_SKUS = new Set(["stikeri"]);
 
+/**
+ * SKUs whose picker line gets the item name spelled out after the count, so a
+ * multi-unit pack can never be read as "1 of something". Keyed by SKU, value is
+ * the Georgian unit name printed on the slip.
+ */
+export const LABEL_UNIT_NAMES: Record<string, string> = {
+  "G888-T4656-0012_4": "ხის დისკი",
+};
+
 type LabelItem = { sku?: unknown; quantity?: unknown; is_gift?: unknown };
 
 /** "BIN - qty, BIN - qty" with duplicate SKU rows merged; falls back to the SKU when no bin.
- *  Qty is the TOTAL units to pack; free promo units (is_gift) add " (+N საჩუქარი)". */
+ *  Qty is the TOTAL units to pack; free promo units (is_gift) add " (+N საჩუქარი)".
+ *  SKUs in LABEL_UNIT_NAMES add their unit name after the count ("0012_4 - 3 ხის დისკი"). */
 export function skuWithQtyText(items: LabelItem[] | null | undefined, binBySku: Record<string, string>): string {
   const qtyBySku = new Map<string, number>(), giftBySku = new Map<string, number>();
   for (const i of items || []) {
@@ -33,7 +43,8 @@ export function skuWithQtyText(items: LabelItem[] | null | undefined, binBySku: 
   }
   return [...qtyBySku.entries()].map(([sku, q]) => {
     const gift = giftBySku.get(sku) || 0, extra = gift > 0 ? ` (+${gift} საჩუქარი)` : "";
-    return PLUS_LABEL_SKUS.has(sku) ? `+${sku}${q > 1 ? ` - ${q}` : ""}${extra}` : `${(binBySku[sku] || "").trim() || sku} - ${q}${extra}`;
+    const unit = LABEL_UNIT_NAMES[sku] ? ` ${LABEL_UNIT_NAMES[sku]}` : "";
+    return PLUS_LABEL_SKUS.has(sku) ? `+${sku}${q > 1 ? ` - ${q}` : ""}${extra}` : `${(binBySku[sku] || "").trim() || sku} - ${q}${unit}${extra}`;
   }).join(", ");
 }
 
