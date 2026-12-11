@@ -60,6 +60,7 @@ const AccountantPortal = () => {
   const [skuTotalNet, setSkuTotalNet] = useState(0);
   const [skuTotalUnits, setSkuTotalUnits] = useState(0);
   const [skuTotalGiftUnits, setSkuTotalGiftUnits] = useState(0);
+  const [skuTotalGross, setSkuTotalGross] = useState(0);
   const [skuLoading, setSkuLoading] = useState(false);
   const [refreshTick, setRefreshTick] = useState(0);
 
@@ -163,11 +164,13 @@ const AccountantPortal = () => {
           total_net_payout?: number;
           total_units?: number;
           total_gift_units?: number;
+          total_gross?: number;
         };
         setSkuRows(parsed.rows ?? []);
         setSkuTotalNet(parsed.total_net_payout ?? 0);
         setSkuTotalUnits(parsed.total_units ?? 0);
         setSkuTotalGiftUnits(parsed.total_gift_units ?? 0);
+        setSkuTotalGross(parsed.total_gross ?? 0);
       }
       setSkuLoading(false);
     })();
@@ -373,6 +376,7 @@ const AccountantPortal = () => {
             totalNetPayout={skuTotalNet}
             totalUnits={skuTotalUnits}
             totalGiftUnits={skuTotalGiftUnits}
+            totalGross={skuTotalGross}
             from={filters.from}
             to={filters.to}
             loading={skuLoading}

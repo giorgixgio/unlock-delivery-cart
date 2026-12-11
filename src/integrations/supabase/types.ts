@@ -4158,6 +4158,7 @@ export type Database = {
         Returns: {
           attributed_amount: number
           final_price: number
+          gross_amount: number
           is_gift: boolean
           line_idx: number
           net_payout: number

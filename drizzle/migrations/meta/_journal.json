@@ -848,6 +848,13 @@
       "when": 1796374942425,
       "tag": "0120_accountant_gift_items_support",
       "breakpoints": true
+    },
+    {
+      "idx": 121,
+      "version": "7",
+      "when": 1796984936193,
+      "tag": "0121_accountant_sku_selling_price",
+      "breakpoints": true
     }
   ]
 }

@@ -9,6 +9,10 @@ export interface AccountantSkuRow {
   units_sold: number;
   orders_count: number;
   net_payout_attributed: number;
+  /** Money the customer paid for this product (order total minus their delivery fee). */
+  gross_amount?: number;
+  /** gross_amount / units_sold — what one unit of this SKU actually sold for. */
+  avg_selling_price?: number;
   is_gift?: boolean;
 }
 
@@ -17,14 +21,15 @@ interface Props {
   totalNetPayout: number;
   totalUnits: number;
   totalGiftUnits?: number;
+  totalGross?: number;
   from: string;
   to: string;
   loading: boolean;
 }
 
-const AccountantSkuTab = ({ rows, totalNetPayout, totalUnits, totalGiftUnits = 0, from, to, loading }: Props) => {
+const AccountantSkuTab = ({ rows, totalNetPayout, totalUnits, totalGiftUnits = 0, totalGross = 0, from, to, loading }: Props) => {
   const handleDownloadCsv = () => {
-    const headers = ["SKU", "Product title", "Invoice product name (customs)", "Gift", "Units sold", "Paid deliveries containing SKU", "Money received in bank"];
+    const headers = ["SKU", "Product title", "Invoice product name (customs)", "Gift", "Units sold", "Paid deliveries containing SKU", "Selling price per unit (excl. delivery fee)", "Product money paid (excl. delivery fee)", "Money received in bank"];
     const csvRows: Array<Array<string | number>> = rows.map((r) => [
       r.sku,
       r.title,
@@ -32,9 +37,11 @@ const AccountantSkuTab = ({ rows, totalNetPayout, totalUnits, totalGiftUnits = 0
       r.is_gift ? "yes" : "no",
       String(r.units_sold),
       String(r.orders_count),
+      Number(r.avg_selling_price ?? 0),
+      Number(r.gross_amount ?? 0),
       Number(r.net_payout_attributed),
     ]);
-    csvRows.push(["TOTAL RECEIVED IN BANK", "", "", "", String(totalUnits), "", Number(totalNetPayout)]);
+    csvRows.push(["TOTAL RECEIVED IN BANK", "", "", "", String(totalUnits), "", "", Number(totalGross), Number(totalNetPayout)]);
     const csv = buildCsv(headers, csvRows);
     triggerCsvDownload(csv, `sales_by_sku_${from}_${to}.csv`);
   };
@@ -44,6 +51,7 @@ const AccountantSkuTab = ({ rows, totalNetPayout, totalUnits, totalGiftUnits = 0
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-muted-foreground">
           Successful paid deliveries only · money already received in the bank
+          {totalGross > 0 && <> · customers paid {formatMoney(totalGross)} for the products (delivery fees excluded)</>}
         </p>
         <Button
           variant="outline"
@@ -66,13 +74,19 @@ const AccountantSkuTab = ({ rows, totalNetPayout, totalUnits, totalGiftUnits = 0
               <th className="text-left px-3 py-2.5 font-semibold whitespace-nowrap">Gift</th>
               <th className="text-right px-3 py-2.5 font-semibold whitespace-nowrap">Units sold</th>
               <th className="text-right px-3 py-2.5 font-semibold whitespace-nowrap">Paid deliveries</th>
+              <th className="text-right px-3 py-2.5 font-semibold whitespace-nowrap">
+                Selling price
+                <div className="text-[10px] font-normal normal-case tracking-normal text-muted-foreground">
+                  per unit · excl. delivery
+                </div>
+              </th>
               <th className="text-right px-3 py-2.5 font-semibold whitespace-nowrap">Money received</th>
             </tr>
           </thead>
           <tbody>
             {rows.length === 0 ? (
               <tr>
-                <td colSpan={7} className="px-3 py-8 text-center text-muted-foreground">
+                <td colSpan={8} className="px-3 py-8 text-center text-muted-foreground">
                   {loading ? "Loading..." : "No paid deliveries in this period."}
                 </td>
               </tr>
@@ -96,6 +110,13 @@ const AccountantSkuTab = ({ rows, totalNetPayout, totalUnits, totalGiftUnits = 0
                   </td>
                   <td className="px-3 py-2 text-right tabular-nums">{r.units_sold.toLocaleString()}</td>
                   <td className="px-3 py-2 text-right tabular-nums text-muted-foreground">{r.orders_count.toLocaleString()}</td>
+                  <td className="px-3 py-2 text-right tabular-nums font-medium">
+                    {r.is_gift ? (
+                      <span className="text-muted-foreground">{formatMoney(r.avg_selling_price)}</span>
+                    ) : (
+                      formatMoney(r.avg_selling_price)
+                    )}
+                  </td>
                   <td className="px-3 py-2 text-right tabular-nums font-medium">{formatMoney(r.net_payout_attributed)}</td>
                 </tr>
               ))
@@ -113,6 +134,7 @@ const AccountantSkuTab = ({ rows, totalNetPayout, totalUnits, totalGiftUnits = 0
                     </div>
                   )}
                 </td>
+                <td className="px-3 py-2.5" />
                 <td className="px-3 py-2.5" />
                 <td className="px-3 py-2.5 text-right tabular-nums">{formatMoney(totalNetPayout)}</td>
               </tr>
