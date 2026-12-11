@@ -4186,6 +4186,7 @@ export type Database = {
         Returns: {
           event_date: string
           failed_fee: number
+          is_gift: boolean
           order_number: string
           payout_date: string
           qty: number
