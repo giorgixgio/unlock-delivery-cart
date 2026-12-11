@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { ArrowUpDown, ChevronLeft, ChevronRight, Download, Loader2 } from "lucide-react";
 import { formatMoney } from "@/lib/accountantUtils";
 import { getInvoiceNamesSummary } from "@/lib/accountantInvoiceNames";
@@ -18,6 +19,7 @@ export interface AccountantOrderRow {
   onway_fee: number | null;
   net_payout: number;
   is_gift?: boolean;
+  is_returned?: boolean;
 }
 
 export type OrderSortCol =
@@ -40,6 +42,8 @@ interface Props {
   loading: boolean;
   exportingOrders: boolean;
   exportingLines: boolean;
+  includeReturned: boolean;
+  onIncludeReturnedChange: (include: boolean) => void;
   onPageChange: (page: number) => void;
   onSort: (col: OrderSortCol) => void;
   onExportOrdersCsv: () => void;
@@ -56,6 +60,8 @@ const AccountantOrdersTab = ({
   loading,
   exportingOrders,
   exportingLines,
+  includeReturned,
+  onIncludeReturnedChange,
   onPageChange,
   onSort,
   onExportOrdersCsv,
@@ -91,9 +97,19 @@ const AccountantOrdersTab = ({
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs text-muted-foreground">
-          {totalCount.toLocaleString()} delivered shipments · page {page} of {totalPages}
-        </p>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <p className="text-xs text-muted-foreground">
+            {totalCount.toLocaleString()} rows · {includeReturned ? "includes final declined" : "delivered only"} · page {page} of {totalPages}
+          </p>
+          <label className="flex min-h-9 cursor-pointer items-center gap-2 text-sm font-medium">
+            <Checkbox
+              checked={includeReturned}
+              onCheckedChange={(checked) => onIncludeReturnedChange(checked === true)}
+              aria-label="Include final declined orders"
+            />
+            Include final declined
+          </label>
+        </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button
             variant="outline"
@@ -120,10 +136,11 @@ const AccountantOrdersTab = ({
         <table className="w-full text-sm">
           <thead className="bg-muted/50 text-xs uppercase tracking-wide text-muted-foreground">
             <tr>
-              <SortHeader col="sale_date" label="Delivery date" />
+              <SortHeader col="sale_date" label={includeReturned ? "Delivery / decline date" : "Delivery date"} />
               <SortHeader col="payout_date" label="Expected payout" />
               <SortHeader col="tracking_number" label="Tracking" />
               <SortHeader col="order_number" label="Order #" />
+              <th className="text-left px-3 py-2.5 font-semibold whitespace-nowrap">Status</th>
               <SortHeader col="store" label="Store" />
               <th className="text-left px-3 py-2.5 font-semibold whitespace-nowrap">SKU(s)</th>
               <th className="text-left px-3 py-2.5 font-semibold">Product title(s)</th>
@@ -131,26 +148,39 @@ const AccountantOrdersTab = ({
               <th className="text-left px-3 py-2.5 font-semibold whitespace-nowrap">Gift</th>
               <SortHeader col="units" label="Units" align="right" />
               <SortHeader col="onway_fee" label="Onway fee" align="right" />
-              <SortHeader col="net_payout" label="Delivered net (includes pending)" align="right" />
+              <SortHeader col="net_payout" label="Net payout (includes pending)" align="right" />
             </tr>
           </thead>
           <tbody>
             {rows.length === 0 ? (
               <tr>
-                <td colSpan={12} className="px-3 py-8 text-center text-muted-foreground">
-                  {loading ? "Loading..." : "No delivered shipments match these filters."}
+                <td colSpan={13} className="px-3 py-8 text-center text-muted-foreground">
+                  {loading ? "Loading..." : "No shipments match these filters."}
                 </td>
               </tr>
             ) : (
               rows.map((r) => (
                 <tr
-                  key={r.row_key ?? `${r.shipment_id}-${r.is_gift ? "gift" : "paid"}`}
-                  className={`border-t border-border hover:bg-muted/30 ${r.is_gift ? "bg-muted/20" : ""}`}
+                  key={r.row_key ?? `${r.shipment_id}-${r.is_returned ? "returned" : r.is_gift ? "gift" : "paid"}`}
+                  className={`border-t border-border ${
+                    r.is_returned
+                      ? "bg-destructive/5 hover:bg-destructive/10"
+                      : `hover:bg-muted/30 ${r.is_gift ? "bg-muted/20" : ""}`
+                  }`}
                 >
                   <td className="px-3 py-2 whitespace-nowrap tabular-nums">{r.sale_date}</td>
                   <td className="px-3 py-2 whitespace-nowrap tabular-nums text-muted-foreground">{r.payout_date}</td>
                   <td className="px-3 py-2 whitespace-nowrap font-mono text-xs">{r.tracking_number}</td>
                   <td className="px-3 py-2 whitespace-nowrap font-mono text-xs text-muted-foreground">{r.order_number || "—"}</td>
+                  <td className="px-3 py-2 whitespace-nowrap text-xs">
+                    {r.is_returned ? (
+                      <span className="inline-block rounded bg-destructive/10 px-1.5 py-0.5 font-medium text-destructive">
+                        Final declined
+                      </span>
+                    ) : (
+                      <span className="text-muted-foreground">Delivered</span>
+                    )}
+                  </td>
                   <td className="px-3 py-2 whitespace-nowrap text-xs">{r.store}</td>
                   <td className="px-3 py-2 whitespace-nowrap font-mono text-xs">{r.skus_summary}</td>
                   <td className="px-3 py-2 max-w-[260px] truncate" title={r.titles_summary}>
@@ -170,7 +200,9 @@ const AccountantOrdersTab = ({
                   <td className="px-3 py-2 text-right tabular-nums text-muted-foreground">
                     {r.onway_fee === null ? "—" : formatMoney(r.onway_fee)}
                   </td>
-                  <td className="px-3 py-2 text-right tabular-nums font-medium">{formatMoney(r.net_payout)}</td>
+                  <td className={`px-3 py-2 text-right tabular-nums font-medium ${r.is_returned ? "text-destructive" : ""}`}>
+                    {formatMoney(r.net_payout)}
+                  </td>
                 </tr>
               ))
             )}
@@ -178,7 +210,6 @@ const AccountantOrdersTab = ({
         </table>
       </div>
 
-      {/* Pagination */}
       {totalPages > 1 && (
         <div className="flex items-center justify-between pt-1">
           <span className="text-xs text-muted-foreground">

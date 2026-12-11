@@ -54,6 +54,7 @@ const AccountantPortal = () => {
   const [sortBy, setSortBy] = useState<OrderSortCol>("sale_date");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
   const [ordersLoading, setOrdersLoading] = useState(false);
+  const [includeReturned, setIncludeReturned] = useState(false);
 
   // SKU state
   const [skuRows, setSkuRows] = useState<AccountantSkuRow[]>([]);
@@ -126,6 +127,7 @@ const AccountantPortal = () => {
         p_sort_dir: sortDir,
         p_page: page,
         p_page_size: PAGE_SIZE,
+        p_include_returned: includeReturned,
       });
       if (cancelled) return;
       if (error) {
@@ -140,7 +142,7 @@ const AccountantPortal = () => {
     return () => {
       cancelled = true;
     };
-  }, [tab, filters.from, filters.to, filters.store, filters.source, debouncedSku, sortBy, sortDir, page, invalidRange, refreshTick]);
+  }, [tab, filters.from, filters.to, filters.store, filters.source, debouncedSku, sortBy, sortDir, page, includeReturned, invalidRange, refreshTick]);
 
   // Load By-SKU when SKU tab is active
   useEffect(() => {
@@ -201,6 +203,7 @@ const AccountantPortal = () => {
       p_sort_dir: sortDir,
       p_page: 1,
       p_page_size: 50000,
+      p_include_returned: includeReturned,
     });
     setExportingOrders(false);
     if (error) {
@@ -214,6 +217,7 @@ const AccountantPortal = () => {
       "Expected payout date",
       "Tracking number",
       "Order number",
+      "Status",
       "Store",
       "SKU(s)",
       "Product title(s)",
@@ -228,6 +232,7 @@ const AccountantPortal = () => {
       r.payout_date,
       r.tracking_number,
       r.order_number,
+      r.is_returned ? "Final declined" : "Delivered",
       r.store,
       r.skus_summary,
       r.titles_summary,
@@ -238,7 +243,7 @@ const AccountantPortal = () => {
       Number(r.net_payout),
     ]);
     triggerCsvDownload(buildCsv(headers, csvRows), `sales_${filters.from}_${filters.to}.csv`);
-  }, [filters.from, filters.to, filters.store, filters.source, debouncedSku, sortBy, sortDir]);
+  }, [filters.from, filters.to, filters.store, filters.source, debouncedSku, sortBy, sortDir, includeReturned]);
 
   const handleExportLineItemsCsv = useCallback(async () => {
     setExportingLines(true);
@@ -348,6 +353,9 @@ const AccountantPortal = () => {
             groupBy={filters.groupBy}
             from={filters.from}
             to={filters.to}
+            store={filters.store}
+            source={filters.source}
+            skuSearch={debouncedSku}
             loading={summaryLoading}
           />
         </TabsContent>
@@ -363,6 +371,11 @@ const AccountantPortal = () => {
             loading={ordersLoading}
             exportingOrders={exportingOrders}
             exportingLines={exportingLines}
+            includeReturned={includeReturned}
+            onIncludeReturnedChange={(include) => {
+              setPage(1);
+              setIncludeReturned(include);
+            }}
             onPageChange={setPage}
             onSort={handleSort}
             onExportOrdersCsv={handleExportOrdersCsv}

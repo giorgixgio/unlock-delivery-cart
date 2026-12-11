@@ -1,3 +1,8 @@
+# Roadmap — Returned-item details
+- [x] Add lazy expandable returned-shipment item lists to each Summary period, using the existing final-decline dates and filters.
+- [x] Add an Orders checkbox for optional final-declined rows with light-red highlighting; preserve delivered-only defaults and financial totals.
+- [x] Ten regression tests pass; signed-in accountant verified the December 1 count/list match at 107, red returned rows, checkbox removal and CSV status/returned rows with no page errors. Temporary access removed; preview build clean.
+
 # Roadmap — Daily Summary final declines
 - [x] Show existing final-declined shipment counts in Summary period rows, subtotal and CSV; no changes to date grouping, fees or payout calculations.
 - [x] Signed-in real December daily rows match report counts and sum to 968; CSV has eight aligned columns with matching counts, no page errors, preview build OK, ten accounting regression tests pass. Temporary accountant access removed.

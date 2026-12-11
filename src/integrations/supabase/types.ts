@@ -4175,6 +4175,28 @@ export type Database = {
           tracking_number: string
         }[]
       }
+      _accountant_returned_lines: {
+        Args: {
+          p_from: string
+          p_sku_search?: string
+          p_source?: string
+          p_store?: string
+          p_to: string
+        }
+        Returns: {
+          event_date: string
+          failed_fee: number
+          order_number: string
+          payout_date: string
+          qty: number
+          shipment_id: string
+          sku: string
+          source: string
+          store: string
+          title: string
+          tracking_number: string
+        }[]
+      }
       accountant_by_sku: {
         Args: {
           p_from: string
@@ -4199,9 +4221,22 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      accountant_returned_items: {
+        Args: {
+          p_from: string
+          p_group_by?: string
+          p_period_key?: string
+          p_sku_search?: string
+          p_source?: string
+          p_store?: string
+          p_to: string
+        }
+        Returns: Json
+      }
       accountant_sales: {
         Args: {
           p_from: string
+          p_include_returned?: boolean
           p_page?: number
           p_page_size?: number
           p_sku_search?: string

@@ -869,6 +869,20 @@
       "when": 1797010947559,
       "tag": "0123_accountant_return_comment_skus",
       "breakpoints": true
+    },
+    {
+      "idx": 124,
+      "version": "7",
+      "when": 1797011996947,
+      "tag": "0124_accountant_returned_item_details",
+      "breakpoints": true
+    },
+    {
+      "idx": 125,
+      "version": "7",
+      "when": 1797012092425,
+      "tag": "0125_accountant_returned_items_empty_count",
+      "breakpoints": true
     }
   ]
 }
