@@ -15,8 +15,23 @@ const sql = (query: string) =>
     ["-h", directory, "-p", PORT, "-U", "postgres", "-d", "postgres", "-XAt", "-v", "ON_ERROR_STOP=1", "-c", query],
     { encoding: "utf8", stdio: "pipe" },
   ).trim();
-const report = () => JSON.parse(sql("SELECT public.accountant_by_sku('2026-11-01','2026-11-30');"));
-const rowFor = (rows: Array<{ sku: string; is_gift: boolean }>, sku: string, gift: boolean) =>
+type SkuRow = {
+  sku: string;
+  title: string;
+  units_sold: number;
+  orders_count: number;
+  gross_amount: number;
+  avg_selling_price: number;
+  net_payout_attributed: number;
+  is_gift: boolean;
+};
+
+const report = () =>
+  JSON.parse(sql("SELECT public.accountant_by_sku('2026-11-01','2026-11-30');")) as {
+    rows: SkuRow[];
+    total_gross: number;
+  };
+const rowFor = (rows: SkuRow[], sku: string, gift: boolean) =>
   rows.find((r) => r.sku === sku && Boolean(r.is_gift) === gift);
 
 beforeAll(() => {
