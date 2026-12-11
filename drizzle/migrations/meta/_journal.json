@@ -855,6 +855,20 @@
       "when": 1796984936193,
       "tag": "0121_accountant_sku_selling_price",
       "breakpoints": true
+    },
+    {
+      "idx": 122,
+      "version": "7",
+      "when": 1797010850356,
+      "tag": "0122_accountant_sku_returned_count",
+      "breakpoints": true
+    },
+    {
+      "idx": 123,
+      "version": "7",
+      "when": 1797010947559,
+      "tag": "0123_accountant_return_comment_skus",
+      "breakpoints": true
     }
   ]
 }

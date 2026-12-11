@@ -1,3 +1,7 @@
+# Roadmap — By SKU final-decline count
+- [x] Added final-declined shipment count per existing SKU row and CSV, by selected Tbilisi event dates; money totals and paid-only rows unchanged.
+- [x] Isolated SQL tests cover date boundaries, duplicate lines, gifts, future fees and multi-product import fallback. Signed-in real report and CSV verified; camera count independently matches 47, bank total stays 42,610.92 GEL. Temporary accounting access removed.
+
 # Roadmap — Accountant By SKU selling price
 - [x] Added a Selling price column to the By product (SKU) report: the money customers paid for the product itself (order total minus their delivery fee) divided by units sold, plus the product money total in the note, the footer CSV and the row CSV.
 - [x] Migration 0121 gives every report line its product money with the same price-weighted split the payout split uses, so discounted packs price at what was actually paid and gift lines keep their configured value; a self-check in the migration rolls back if product money stops reconciling.

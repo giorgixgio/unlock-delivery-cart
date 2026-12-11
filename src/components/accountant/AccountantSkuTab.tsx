@@ -8,6 +8,7 @@ export interface AccountantSkuRow {
   title: string;
   units_sold: number;
   orders_count: number;
+  returned_count?: number;
   net_payout_attributed: number;
   /** Money the customer paid for this product (order total minus their delivery fee). */
   gross_amount?: number;
@@ -29,7 +30,7 @@ interface Props {
 
 const AccountantSkuTab = ({ rows, totalNetPayout, totalUnits, totalGiftUnits = 0, totalGross = 0, from, to, loading }: Props) => {
   const handleDownloadCsv = () => {
-    const headers = ["SKU", "Product title", "Invoice product name (customs)", "Gift", "Units sold", "Paid deliveries containing SKU", "Selling price per unit (excl. delivery fee)", "Product money paid (excl. delivery fee)", "Money received in bank"];
+    const headers = ["SKU", "Product title", "Invoice product name (customs)", "Gift", "Units sold", "Paid deliveries containing SKU", "Returned count (final declines in selected period)", "Selling price per unit (excl. delivery fee)", "Product money paid (excl. delivery fee)", "Money received in bank"];
     const csvRows: Array<Array<string | number>> = rows.map((r) => [
       r.sku,
       r.title,
@@ -37,11 +38,12 @@ const AccountantSkuTab = ({ rows, totalNetPayout, totalUnits, totalGiftUnits = 0
       r.is_gift ? "yes" : "no",
       String(r.units_sold),
       String(r.orders_count),
+      Number(r.returned_count ?? 0),
       Number(r.avg_selling_price ?? 0),
       Number(r.gross_amount ?? 0),
       Number(r.net_payout_attributed),
     ]);
-    csvRows.push(["TOTAL RECEIVED IN BANK", "", "", "", String(totalUnits), "", "", Number(totalGross), Number(totalNetPayout)]);
+    csvRows.push(["TOTAL RECEIVED IN BANK", "", "", "", String(totalUnits), "", "", "", Number(totalGross), Number(totalNetPayout)]);
     const csv = buildCsv(headers, csvRows);
     triggerCsvDownload(csv, `sales_by_sku_${from}_${to}.csv`);
   };
@@ -75,6 +77,10 @@ const AccountantSkuTab = ({ rows, totalNetPayout, totalUnits, totalGiftUnits = 0
               <th className="text-right px-3 py-2.5 font-semibold whitespace-nowrap">Units sold</th>
               <th className="text-right px-3 py-2.5 font-semibold whitespace-nowrap">Paid deliveries</th>
               <th className="text-right px-3 py-2.5 font-semibold whitespace-nowrap">
+                Returned count
+                <div className="text-[10px] font-normal normal-case tracking-normal text-muted-foreground">final declines · selected period</div>
+              </th>
+              <th className="text-right px-3 py-2.5 font-semibold whitespace-nowrap">
                 Selling price
                 <div className="text-[10px] font-normal normal-case tracking-normal text-muted-foreground">
                   per unit · excl. delivery
@@ -86,7 +92,7 @@ const AccountantSkuTab = ({ rows, totalNetPayout, totalUnits, totalGiftUnits = 0
           <tbody>
             {rows.length === 0 ? (
               <tr>
-                <td colSpan={8} className="px-3 py-8 text-center text-muted-foreground">
+                <td colSpan={9} className="px-3 py-8 text-center text-muted-foreground">
                   {loading ? "Loading..." : "No paid deliveries in this period."}
                 </td>
               </tr>
@@ -110,6 +116,7 @@ const AccountantSkuTab = ({ rows, totalNetPayout, totalUnits, totalGiftUnits = 0
                   </td>
                   <td className="px-3 py-2 text-right tabular-nums">{r.units_sold.toLocaleString()}</td>
                   <td className="px-3 py-2 text-right tabular-nums text-muted-foreground">{r.orders_count.toLocaleString()}</td>
+                  <td className="px-3 py-2 text-right tabular-nums text-destructive">{(r.returned_count ?? 0).toLocaleString()}</td>
                   <td className="px-3 py-2 text-right tabular-nums font-medium">
                     {r.is_gift ? (
                       <span className="text-muted-foreground">{formatMoney(r.avg_selling_price)}</span>
@@ -134,6 +141,7 @@ const AccountantSkuTab = ({ rows, totalNetPayout, totalUnits, totalGiftUnits = 0
                     </div>
                   )}
                 </td>
+                <td className="px-3 py-2.5" />
                 <td className="px-3 py-2.5" />
                 <td className="px-3 py-2.5" />
                 <td className="px-3 py-2.5 text-right tabular-nums">{formatMoney(totalNetPayout)}</td>
