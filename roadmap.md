@@ -1,3 +1,7 @@
+# Roadmap — Daily Summary final declines
+- [x] Show existing final-declined shipment counts in Summary period rows, subtotal and CSV; no changes to date grouping, fees or payout calculations.
+- [x] Signed-in real December daily rows match report counts and sum to 968; CSV has eight aligned columns with matching counts, no page errors, preview build OK, ten accounting regression tests pass. Temporary accountant access removed.
+
 # Roadmap — By SKU final-decline count
 - [x] Added final-declined shipment count per existing SKU row and CSV, by selected Tbilisi event dates; money totals and paid-only rows unchanged.
 - [x] Isolated SQL tests cover date boundaries, duplicate lines, gifts, future fees and multi-product import fallback. Signed-in real report and CSV verified; camera count independently matches 47, bank total stays 42,610.92 GEL. Temporary accounting access removed.

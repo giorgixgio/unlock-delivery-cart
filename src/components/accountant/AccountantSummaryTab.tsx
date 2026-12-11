@@ -66,6 +66,7 @@ const AccountantSummaryTab = ({ periods, kpis, groupBy, from, to, loading }: Pro
       "Delivered orders",
       "Units sold",
       "Delivered Onway fees",
+      "Final declined",
       "Failed delivery fees",
       "Period net payout (includes pending)",
       "Status",
@@ -75,6 +76,7 @@ const AccountantSummaryTab = ({ periods, kpis, groupBy, from, to, loading }: Pro
       String(p.orders),
       String(p.units),
       Number(p.onway_fees),
+      Number(p.failed_orders ?? 0),
       Number(p.failed_fees ?? 0),
       Number(p.net_payout),
       p.is_pending ? "Pending" : "",
@@ -84,12 +86,13 @@ const AccountantSummaryTab = ({ periods, kpis, groupBy, from, to, loading }: Pro
       String(kpis.delivered_orders),
       String(kpis.units_sold),
       Number(kpis.onway_fees),
+      Number(kpis.failed_orders),
       Number(kpis.failed_delivery_fees),
       totalActualNet,
       "",
     ]);
-    rows.push(["Less: pending payout", "", "", "", "", -Number(kpis.pending_payout), ""]);
-    rows.push(["PAID-OUT NET PAYOUT", "", "", "", "", Number(kpis.net_payout), ""]);
+    rows.push(["Less: pending payout", "", "", "", "", "", -Number(kpis.pending_payout), ""]);
+    rows.push(["PAID-OUT NET PAYOUT", "", "", "", "", "", Number(kpis.net_payout), ""]);
     const csv = buildCsv(headers, rows);
     triggerCsvDownload(csv, `sales_summary_${from}_${to}.csv`);
   };
@@ -153,6 +156,7 @@ const AccountantSummaryTab = ({ periods, kpis, groupBy, from, to, loading }: Pro
               <th className="text-right px-3 py-2.5 font-semibold">Orders</th>
               <th className="text-right px-3 py-2.5 font-semibold">Units</th>
               <th className="text-right px-3 py-2.5 font-semibold">Delivered fees</th>
+              <th className="text-right px-3 py-2.5 font-semibold whitespace-nowrap">Final declined</th>
               <th className="text-right px-3 py-2.5 font-semibold">Failed fees</th>
               <th className="text-right px-3 py-2.5 font-semibold">Period net (includes pending)</th>
             </tr>
@@ -160,7 +164,7 @@ const AccountantSummaryTab = ({ periods, kpis, groupBy, from, to, loading }: Pro
           <tbody>
             {periods.length === 0 ? (
               <tr>
-                <td colSpan={6} className="px-3 py-8 text-center text-muted-foreground">
+                <td colSpan={7} className="px-3 py-8 text-center text-muted-foreground">
                   {loading ? "Loading..." : "No delivered sales in this period."}
                 </td>
               </tr>
@@ -178,6 +182,7 @@ const AccountantSummaryTab = ({ periods, kpis, groupBy, from, to, loading }: Pro
                   <td className="px-3 py-2 text-right tabular-nums">{p.orders.toLocaleString()}</td>
                   <td className="px-3 py-2 text-right tabular-nums">{p.units.toLocaleString()}</td>
                   <td className="px-3 py-2 text-right tabular-nums text-muted-foreground">{formatMoney(p.onway_fees)}</td>
+                  <td className="px-3 py-2 text-right tabular-nums text-destructive">{(p.failed_orders ?? 0).toLocaleString()}</td>
                   <td className="px-3 py-2 text-right tabular-nums text-destructive">{formatMoney(p.failed_fees ?? 0)}</td>
                   <td className="px-3 py-2 text-right tabular-nums font-medium">{formatMoney(p.net_payout)}</td>
                 </tr>
@@ -191,15 +196,16 @@ const AccountantSummaryTab = ({ periods, kpis, groupBy, from, to, loading }: Pro
                 <td className="px-3 py-2.5 text-right tabular-nums">{kpis.delivered_orders.toLocaleString()}</td>
                 <td className="px-3 py-2.5 text-right tabular-nums">{kpis.units_sold.toLocaleString()}</td>
                 <td className="px-3 py-2.5 text-right tabular-nums">{formatMoney(kpis.onway_fees)}</td>
+                <td className="px-3 py-2.5 text-right tabular-nums text-destructive">{kpis.failed_orders.toLocaleString()}</td>
                 <td className="px-3 py-2.5 text-right tabular-nums text-destructive">{formatMoney(kpis.failed_delivery_fees)}</td>
                 <td className="px-3 py-2.5 text-right tabular-nums">{formatMoney(totalActualNet)}</td>
               </tr>
               <tr className="border-t border-border font-normal">
-                <td colSpan={5} className="px-3 py-2.5">Less: pending payout</td>
+                <td colSpan={6} className="px-3 py-2.5">Less: pending payout</td>
                 <td className="px-3 py-2.5 text-right tabular-nums">{formatMoney(-kpis.pending_payout)}</td>
               </tr>
               <tr className="border-t-2 border-border">
-                <td colSpan={5} className="px-3 py-2.5">Paid-out net payout</td>
+                <td colSpan={6} className="px-3 py-2.5">Paid-out net payout</td>
                 <td className="px-3 py-2.5 text-right tabular-nums">{formatMoney(kpis.net_payout)}</td>
               </tr>
             </tfoot>
