@@ -4657,6 +4657,18 @@ export type Database = {
           title: string
         }[]
       }
+      new_year_bundle_order_count: {
+        Args: { p_exclude_order_id?: string }
+        Returns: number
+      }
+      new_year_bundle_status: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          offer_cap: number
+          order_count: number
+          remaining: number
+        }[]
+      }
       onway_claim_shipment: {
         Args: { p_order_id: string; p_version: number }
         Returns: boolean

@@ -69,16 +69,21 @@ const WoodDiscLanding = lazyWithRetry(() => import('@/components/landing/WoodDis
 const SatoriKnifeLanding = lazyWithRetry(() => import('@/components/landing/SatoriKnifeLanding'));
 import { keraveBySlug, keraveFor, keratinBump, keratinPreviewMode, resolveKeratinConfig, type KeraveProduct, type KeratinMaskConfig } from '@/lib/keratinMaskConfig';
 import { bumpLineTotal } from '@/lib/bumpPricing';
+import { NEW_YEAR_BUNDLE_BASE_HANDLE, NEW_YEAR_BUNDLE_SLUG, resolveNewYearBundleProducts, type NewYearBundlePresentation } from '@/lib/newYearBundle';
+import { useNewYearBundleStatus } from '@/hooks/useNewYearBundleStatus';
 const KeratinMaskLanding = lazyWithRetry(() => import('@/components/landing/KeratinMaskLanding'));
+const NewYearBundleLanding = lazyWithRetry(() => import('@/components/landing/NewYearBundleLanding'));
 
 
 
 const ProductLanding = () => {
   const { slug } = useParams();
   const { landingSlug } = useLandingPage();
+  const isNewYearBundle = slug === NEW_YEAR_BUNDLE_SLUG;
 
   const lookup = useMemo(() => {
     if (!slug) return {};
+    if (isNewYearBundle) return { handle: NEW_YEAR_BUNDLE_BASE_HANDLE };
     const kerave = keraveBySlug(slug);
     if (kerave) return { id: kerave.productId };
     const dr = drBySlug(slug);
@@ -87,15 +92,17 @@ const ProductLanding = () => {
   }, [slug]);
 
   const { data: product, isLoading, isFetching, isPlaceholderData } = useLandingProduct(lookup);
+  const { data: bundleCatalog, isLoading: bundleCatalogLoading, isFetching: bundleCatalogFetching } = useProducts({ enabled: isNewYearBundle });
+  const bundleProducts = useMemo(() => isNewYearBundle ? resolveNewYearBundleProducts(bundleCatalog) : null, [isNewYearBundle, bundleCatalog]);
 
   const { data: landingConfig, isLoading: configLoading } = useLandingConfig(
-    product?.handle || slug
+    isNewYearBundle ? slug : product?.handle || slug
   );
 
   // A cached (possibly older) catalog may not contain a newly added product yet —
   // keep showing the skeleton until the fresh catalog arrives before saying "not found".
   const awaitingFresh = !product && (isPlaceholderData || isFetching);
-  if (isLoading || configLoading || awaitingFresh) {
+  if (isLoading || configLoading || awaitingFresh || (isNewYearBundle && !bundleProducts && (bundleCatalogLoading || bundleCatalogFetching))) {
     return (
       <div className="min-h-screen bg-background">
         <div className="container max-w-lg mx-auto px-4 pt-8 space-y-4">
@@ -114,6 +121,11 @@ const ProductLanding = () => {
         <p className="text-lg text-muted-foreground">პროდუქტი ვერ მოიძებნა</p>
       </div>
     );
+  }
+
+  if (isNewYearBundle) {
+    if (!bundleProducts) return <div className="min-h-screen bg-background flex items-center justify-center px-4 text-center"><p className="text-lg text-muted-foreground">ნაკრები დროებით მიუწვდომელია</p></div>;
+    return <Suspense fallback={<div className="min-h-screen bg-background" />}><GenericLanding product={product} landingSlug={NEW_YEAR_BUNDLE_SLUG} upsellOverride={false} onePlusOneEnabled={false} offerTimerMinutes={59} presentation={{ type: "new-year-bundle", products: bundleProducts, heroImage: landingConfig?.landing_config?.new_year_bundle?.hero_image }} /></Suspense>;
   }
 
   const keraveEntry = keraveFor(slug, product.id);
@@ -199,6 +211,7 @@ const GenericLanding = ({
   satoriConfig,
   woodDiscConfig,
   drEntry,
+  presentation,
 }: {
   product: Product;
   landingSlug: string;
@@ -212,7 +225,9 @@ const GenericLanding = ({
   satoriConfig?: Partial<SatoriConfig>;
   woodDiscConfig?: Partial<WoodDiscConfig>;
   drEntry?: DrLanding;
+  presentation?: NewYearBundlePresentation;
 }) => {
+  const bundlePresentation = presentation?.type === "new-year-bundle" ? presentation : null;
   const keratinPresentation = !!keraveEntry;
   const satoriPresentation = drEntry?.key === 'satori';
   const woodPresentation = drEntry?.key === 'wood-disc';
@@ -228,8 +243,9 @@ const GenericLanding = ({
   // the address step — the GPS-tracker (0011) offer was removed on request.
   const kCfg = useMemo(() => resolveKeratinConfig(keratinConfig, keraveEntry?.defaults), [keratinConfig, keraveEntry]);
   const needsKeratinCatalog = !!(keratinPresentation && kCfg.upsell.enabled && kCfg.upsell.product_id);
-  const staticSingleOffer = !keratinPresentation ? getSingleUpsellOffer(product.sku) : null;
-  const giftOffer = getFreeGiftOffer(product.sku);
+  const staticSingleOffer = !keratinPresentation && !bundlePresentation ? getSingleUpsellOffer(product.sku) : null;
+  const giftOffer = bundlePresentation ? null : getFreeGiftOffer(product.sku);
+  const { data: bundleStatus, refetch: refetchBundleStatus } = useNewYearBundleStatus(!!bundlePresentation);
   const needsMultiUpsell =
     !staticSingleOffer && !needsKeratinCatalog && resolveUpsellEnabled(globalUpsellsEnabled, upsellOverride, cameraPresentation || keratinPresentation || satoriPresentation || woodPresentation);
   const needsCatalog = needsKeratinCatalog || !!staticSingleOffer || !!giftOffer || needsMultiUpsell;
@@ -248,7 +264,7 @@ const GenericLanding = ({
     () => (keratinPresentation ? keratinUpsellProduct : singleOffer ? storefrontProducts.find((p) => String(p.sku) === singleOffer.offerSku) ?? null : null),
     [singleOffer, storefrontProducts, keratinPresentation, keratinUpsellProduct]
   );
-  const singleOfferActive = !!singleOffer && isLandingOfferAllowed(product.id, singleOfferProduct?.id);
+  const singleOfferActive = !bundlePresentation && !!singleOffer && isLandingOfferAllowed(product.id, singleOfferProduct?.id);
 
   // Pre-selected free gift for every order of this SKU
   const giftProduct = useMemo(
@@ -302,7 +318,7 @@ const GenericLanding = ({
   const discount = landingSavings(totalPrice, oldPrice * effectiveQty);
 
   // Funnel state
-  const [codOpen, setCodOpen] = useState(false);
+  const [codOpen, setCodOpen] = useState(!!bundlePresentation);
   const [bumpOpen, setBumpOpen] = useState(false);
   const [singleUpsellOpen, setSingleUpsellOpen] = useState(false);
   const [upsellOpen, setUpsellOpen] = useState(false);
@@ -312,6 +328,7 @@ const GenericLanding = ({
   const [pendingOrderId, setPendingOrderId] = useState("");
   const [pendingOrderNumber, setPendingOrderNumber] = useState("");
   const [pendingOrderTotal, setPendingOrderTotal] = useState(0);
+  const [pendingCity, setPendingCity] = useState<{ name: string; id: string | null }>({ name: "", id: null });
   const [deliveryFee, setDeliveryFee] = useState(STANDARD_SHIPPING_FEE);
   const [repeatBlocked, setRepeatBlocked] = useState<LastOrderRecord | null>(null);
   const hasStockLimitedPrice = product.sku === "G888-T4656-0016";
@@ -319,7 +336,7 @@ const GenericLanding = ({
   // Bump funnel (phone → bump → address → optional single upsell): camera and the KERAVÉ landing.
   const hasSku002QuantityOffer = String(product.sku) === "002" || keratinPresentation || satoriPresentation || woodPresentation;
   const sku002BumpConfig: BumpConfig = woodPresentation ? woodDiscBump(wCfg) : keratinPresentation ? keratinBump(kCfg) : satoriPresentation ? satoriBump(sCfg) : CAMERA_BUMP;
-  const landingVariantTag = keraveEntry ? keraveEntry.variant : drEntry ? drEntry.variant : landingSlug === 'mini-camera' ? CAMERA_VARIANT : 'generic';
+  const landingVariantTag = bundlePresentation ? 'new-year-bundle' : keraveEntry ? keraveEntry.variant : drEntry ? drEntry.variant : landingSlug === 'mini-camera' ? CAMERA_VARIANT : 'generic';
 
   useEffect(() => { trackFunnel("landing_view", keraveEntry ? { landingVariant: keraveEntry.variant } : drEntry ? { landingVariant: drEntry.variant } : {}); }, []);
   useEffect(() => {
@@ -338,14 +355,19 @@ const GenericLanding = ({
   };
 
   const { pageRef, inlineVisible } = useInlineOrderVisibility();
-  const handleCTA = () => setCodOpen(true);
+  const handleCTA = () => {
+    setCodOpen(true);
+    if (bundlePresentation) setTimeout(() => document.getElementById("new-year-bundle-order")?.scrollIntoView({ behavior: "smooth", block: "start" }), 0);
+  };
 
   const goToSuccess = (orderNumber: string) => navigate(`/success?order=${orderNumber}`);
 
-  const handlePhoneOrderCreated = (orderId: string, orderNumber: string, orderTotal: number, phone?: string) => {
+  const handlePhoneOrderCreated = (orderId: string, orderNumber: string, orderTotal: number, phone?: string, details?: { name: string; city: string; cityId: string | null }) => {
     setPendingOrderId(orderId);
     setPendingOrderNumber(orderNumber);
     setPendingOrderTotal(orderTotal);
+    if (details) setPendingCity({ name: details.city, id: details.cityId });
+    if (bundlePresentation) void refetchBundleStatus();
     setCodOpen(false);
     trackConfirmationViewed(orderId, product.id);
     saveLastOrder({
@@ -397,9 +419,37 @@ const GenericLanding = ({
   const handleAddressComplete = () => afterAddress(pendingOrderNumber);
   const handleDoneClose = () => setDoneOpen(false);
 
+  const bundleGiftProducts = bundlePresentation ? bundlePresentation.products.filter((item) => item.sku !== "dana") : giftProduct ? [giftProduct] : [];
+  const bundleRemaining = bundlePresentation ? bundleStatus?.remaining ?? null : null;
+  const checkoutForm = <CODFormModal
+    open={codOpen}
+    onClose={() => setCodOpen(false)}
+    product={product}
+    quantity={effectiveQty}
+    discountPct={qtyDiscountPct}
+    landingSlug={landingSlug}
+    landingVariant={landingVariantTag}
+    onPhoneOrderCreated={handlePhoneOrderCreated}
+    onDuplicateBlocked={(orderNumber, createdAt) => {
+      const rec = { orderNumber, sku: product.sku || product.id, productName: product.title, phone: "", createdAt: new Date(createdAt).getTime() };
+      saveLastOrder(rec);
+      setRepeatBlocked(rec);
+      setCodOpen(false);
+    }}
+    giftProducts={bundleGiftProducts}
+    scratchGift={scratchEligible && scratchActive}
+    oneTapPhone={oneTapPhone}
+    inline={!!bundlePresentation}
+    collectNameAndCity={!!bundlePresentation}
+    submitDisabled={bundleRemaining === 0}
+    disabledMessage="ნაკრები ამოიწურა"
+    orderDisplay={bundlePresentation ? { title: "საახალწლო ნაკრები — 3 ნივთი", image: bundlePresentation.heroImage || product.image } : undefined}
+    summaryQuantityLabel={bundlePresentation ? "3 ნივთი ერთ ნაკრებში" : undefined}
+  />;
+
   return (
     <div ref={pageRef} className="min-h-screen bg-background pb-4">
-      {woodPresentation && drEntry ? <WoodDiscLanding product={product} config={woodDiscConfig} selectedQty={selectedQty} onSelect={setSelectedQty} onBuy={handleCTA} repeatBlocked={repeatBlocked} onReorder={handleReorder} preview={satoriPreviewMode(window.location.search)} modalOpen={codOpen || bumpOpen || addressOpen || doneOpen || singleUpsellOpen || upsellOpen} entry={drEntry} scratchEligible={scratchEligible} giftActive={scratchActive} onActivateGift={handleScratchActivate} scratchTester={scratchTester} scratchPhone={scratchPhone}/> : satoriPresentation ? <SatoriKnifeLanding product={product} config={satoriConfig} selectedQty={selectedQty} onSelect={setSelectedQty} onBuy={handleCTA} repeatBlocked={repeatBlocked} onReorder={handleReorder} preview={satoriPreviewMode(window.location.search)} modalOpen={codOpen || bumpOpen || addressOpen || doneOpen || singleUpsellOpen || upsellOpen} entry={drEntry} /> : keratinPresentation ? <KeratinMaskLanding product={product} config={keratinConfig} selectedQty={selectedQty} onSelect={setSelectedQty} onBuy={handleCTA} repeatBlocked={repeatBlocked} onReorder={handleReorder} preview={keratinPreviewMode(window.location.search)} entry={keraveEntry} /> : cameraPresentation ? <MiniCameraLanding product={product} config={cameraConfig} selectedQty={selectedQty} onSelect={setSelectedQty} onBuy={handleCTA} repeatBlocked={repeatBlocked} onReorder={handleReorder} skin={usesVacuumPresentation(product.sku) ? 'vacuum' : undefined} gift={giftOffer && giftProduct ? <FreeGiftCard offer={giftOffer} giftProduct={giftProduct} /> : undefined} /> : <>
+      {bundlePresentation ? <NewYearBundleLanding products={bundlePresentation.products} heroImage={bundlePresentation.heroImage} remaining={bundleRemaining} onBuy={handleCTA} repeatBlocked={repeatBlocked} onReorder={handleReorder} orderForm={checkoutForm} stickyHidden={inlineVisible || addressOpen || doneOpen || upsellOpen || singleUpsellOpen} /> : woodPresentation && drEntry ? <WoodDiscLanding product={product} config={woodDiscConfig} selectedQty={selectedQty} onSelect={setSelectedQty} onBuy={handleCTA} repeatBlocked={repeatBlocked} onReorder={handleReorder} preview={satoriPreviewMode(window.location.search)} modalOpen={codOpen || bumpOpen || addressOpen || doneOpen || singleUpsellOpen || upsellOpen} entry={drEntry} scratchEligible={scratchEligible} giftActive={scratchActive} onActivateGift={handleScratchActivate} scratchTester={scratchTester} scratchPhone={scratchPhone}/> : satoriPresentation ? <SatoriKnifeLanding product={product} config={satoriConfig} selectedQty={selectedQty} onSelect={setSelectedQty} onBuy={handleCTA} repeatBlocked={repeatBlocked} onReorder={handleReorder} preview={satoriPreviewMode(window.location.search)} modalOpen={codOpen || bumpOpen || addressOpen || doneOpen || singleUpsellOpen || upsellOpen} entry={drEntry} /> : keratinPresentation ? <KeratinMaskLanding product={product} config={keratinConfig} selectedQty={selectedQty} onSelect={setSelectedQty} onBuy={handleCTA} repeatBlocked={repeatBlocked} onReorder={handleReorder} preview={keratinPreviewMode(window.location.search)} entry={keraveEntry} /> : cameraPresentation ? <MiniCameraLanding product={product} config={cameraConfig} selectedQty={selectedQty} onSelect={setSelectedQty} onBuy={handleCTA} repeatBlocked={repeatBlocked} onReorder={handleReorder} skin={usesVacuumPresentation(product.sku) ? 'vacuum' : undefined} gift={giftOffer && giftProduct ? <FreeGiftCard offer={giftOffer} giftProduct={giftProduct} /> : undefined} /> : <>
       {genericScratch && scratchActive && <div role="status" className="scratch-cta px-4 py-2 text-center text-sm font-bold">🎁 საჩუქარი გააქტიურებულია — +1 ცალი უფასოდ შენს შეკვეთაზე</div>}
       {genericPopup && <ScratchGiftPopup image={product.images?.[0] || product.image} initialPhone={scratchPhone} onActivate={async (p) => { await handleScratchActivate(p); setGenericPopup(false); }} onClose={() => setGenericPopup(false)} />}
       <StickyAnnouncementBar />
@@ -559,25 +609,7 @@ const GenericLanding = ({
 
       </>}
       {/* Modals */}
-      <CODFormModal
-        open={codOpen}
-        onClose={() => setCodOpen(false)}
-        product={product}
-        quantity={effectiveQty}
-        discountPct={qtyDiscountPct}
-        landingSlug={landingSlug}
-        landingVariant={landingVariantTag}
-        onPhoneOrderCreated={handlePhoneOrderCreated}
-        onDuplicateBlocked={(orderNumber, createdAt) => {
-          const rec = { orderNumber, sku: product.sku || product.id, productName: product.title, phone: "", createdAt: new Date(createdAt).getTime() };
-          saveLastOrder(rec);
-          setRepeatBlocked(rec);
-          setCodOpen(false);
-        }}
-        giftProduct={giftProduct}
-        scratchGift={scratchEligible && scratchActive}
-        oneTapPhone={oneTapPhone}
-      />
+      {!bundlePresentation && checkoutForm}
       {hasSku002QuantityOffer && (
         <BumpOfferModal
           open={bumpOpen}
@@ -629,6 +661,8 @@ const GenericLanding = ({
         orderTotal={pendingOrderTotal}
         deliveryFee={deliveryFee}
         productId={product.id}
+        initialCity={pendingCity.name}
+        initialCityId={pendingCity.id}
         quantity={effectiveQty}
         unitPrice={product.price}
         landingSlug={landingSlug}

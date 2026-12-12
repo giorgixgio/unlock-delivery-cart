@@ -31,6 +31,7 @@ export interface LandingConfig {
   mini_camera?: import('@/lib/miniCameraConfig').MiniCameraConfig;
   keratin_mask?: Partial<import('@/lib/keratinMaskConfig').KeratinMaskConfig>;
   brow_stamp?: Partial<import('@/lib/keratinMaskConfig').KeratinMaskConfig>;
+  new_year_bundle?: { hero_image?: string };
   hero_title?: string;
   hero_subtitle?: string;
   sections?: LandingSection[];

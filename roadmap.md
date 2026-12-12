@@ -1,3 +1,9 @@
+# Roadmap — New Year 3-product bundle
+- [x] Add an isolated `/p/3-nivti-29` configuration and a database-backed 107-bundle cap; cancelled and test orders do not consume stock.
+- [x] Build the GenericLanding presentation with catalog-priced gallery, shared demos/trust/FAQ, real three-product reviews and inline Onway-city checkout.
+- [x] Save one paid Dana line plus two zero-price gift lines; keep the exact trio in the courier single lane in both export paths, with both functions deployed.
+- [x] Add an admin hero-image upload/fallback, regression tests and end-to-end mobile/desktop verification without creating a real order; temporary admin access and test images removed.
+
 # Roadmap — Returned-item details
 - [x] Add lazy expandable returned-shipment item lists to each Summary period, using the existing final-decline dates and filters.
 - [x] Add an Orders checkbox for optional final-declined rows with light-red highlighting; preserve delivered-only defaults and financial totals.

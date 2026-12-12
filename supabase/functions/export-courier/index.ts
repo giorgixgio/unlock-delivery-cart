@@ -1,6 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { buildZoneMap, itemsDescription, parcelWeightKg, sentViaApi, skuWithQtyText, zoneForOrder } from "../_shared/courierLabel.ts";
 import { isTestOrder } from "../_shared/testOrders.ts";
+import { isCourierSingleLaneSkuSet } from "../_shared/newYearBundle.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -158,16 +159,15 @@ Deno.serve(async (req) => {
       : (ordersRaw || []);
 
     // ── Classify + compute primary SKU + bin for each order.
-    // Routing rule: an order with 2 or fewer DISTINCT SKUs is always a single
-    // (offer, bundle, upsell, gift — no whitelist). Only 3+ distinct SKUs go
-    // through the multi-SKU round lane.
+    // Routing rule: 1–2 distinct SKUs stay single; the exact New Year trio is
+    // also picked together. Every other 3+ SKU order uses the multi round lane.
     const meta = (ordersForStore || []).map((o: any) => {
       const items = o.order_items || [];
       const skus = new Set(items.map((i: any) => String(i.sku || "")));
       const primary = [...items]
         .map((i: any) => String(i.sku || ""))
         .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))[0] || "";
-      return { order: o, multi: skus.size > 2, primary, bin: binBySku[primary] || "", distinct: skus.size };
+      return { order: o, multi: !isCourierSingleLaneSkuSet([...skus]), primary, bin: binBySku[primary] || "", distinct: skus.size };
     });
 
 

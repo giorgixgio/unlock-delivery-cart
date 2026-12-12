@@ -199,7 +199,12 @@ export function getFreeGiftOffer(sku?: string | null): FreeGiftOffer | null {
 }
 
 /** Participation in a scratch reveal never controls an automatic gift. */
-export function buildFreeGiftItems(giftProduct?: Product | null): CartItem[] {
-  return giftProduct ? [{ product: { ...giftProduct, price: 0 }, quantity: 1, isGift: true }] : [];
+export function buildFreeGiftItems(giftProduct?: Product | null | Array<Product | null | undefined>): CartItem[] {
+  const gifts = Array.isArray(giftProduct) ? giftProduct : [giftProduct];
+  return gifts.filter((gift): gift is Product => !!gift).map((gift) => ({
+    product: { ...gift, price: 0 },
+    quantity: 1,
+    isGift: true,
+  }));
 }
 

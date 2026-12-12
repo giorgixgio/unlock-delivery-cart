@@ -3,15 +3,18 @@ import { Play } from "lucide-react";
 
 interface ProductDemoGifProps {
   sku: string | number | undefined | null;
+  /** Bundle cards use the same clip as a silent, non-interactive loop. */
+  passiveVideo?: boolean;
 }
 
 /**
  * Eye-catching "see it in action" animated demo card for product landing pages.
  * Only renders when a demo clip is registered for the product's SKU.
  */
-const ProductDemoGif = ({ sku }: ProductDemoGifProps) => {
+const ProductDemoGif = ({ sku, passiveVideo = false }: ProductDemoGifProps) => {
   const media = getProductDemoMedia(sku);
   if (!media) return null;
+  const passive = media.passiveVideo || passiveVideo;
 
   return (
     <>
@@ -33,16 +36,16 @@ const ProductDemoGif = ({ sku }: ProductDemoGifProps) => {
             <video
               src={media.src}
               aria-label={media.caption}
-              className={media.passiveVideo ? "pointer-events-none block h-full w-full object-contain" : "h-full w-full object-contain"}
+              className={passive ? "pointer-events-none block h-full w-full object-contain" : "h-full w-full object-contain"}
               autoPlay
               muted
               loop
               playsInline
-              controls={!media.passiveVideo}
-              disablePictureInPicture={media.passiveVideo}
-              disableRemotePlayback={media.passiveVideo}
-              preload={media.passiveVideo ? "auto" : "metadata"}
-              onLoadedData={media.passiveVideo ? (event) => {
+              controls={!passive}
+              disablePictureInPicture={passive}
+              disableRemotePlayback={passive}
+              preload={passive ? "auto" : "metadata"}
+              onLoadedData={passive ? (event) => {
                 const video = event.currentTarget;
                 video.muted = true;
                 void video.play().catch(() => {});

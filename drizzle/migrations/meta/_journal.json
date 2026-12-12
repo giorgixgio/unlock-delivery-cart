@@ -890,6 +890,20 @@
       "when": 1797012278988,
       "tag": "0126_accountant_returned_gift_items",
       "breakpoints": true
+    },
+    {
+      "idx": 127,
+      "version": "7",
+      "when": 1797113745149,
+      "tag": "0127_new_year_three_product_bundle",
+      "breakpoints": true
+    },
+    {
+      "idx": 128,
+      "version": "7",
+      "when": 1797114415739,
+      "tag": "0128_fix_new_year_bundle_advisory_lock",
+      "breakpoints": true
     }
   ]
 }

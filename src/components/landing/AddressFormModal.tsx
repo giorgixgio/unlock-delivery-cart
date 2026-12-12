@@ -42,6 +42,9 @@ interface AddressFormModalProps {
   unitPrice: number;
   landingSlug: string;
   onComplete: () => void;
+  /** Bundle inline checkout already collected an exact provider city. */
+  initialCity?: string;
+  initialCityId?: string | null;
   /** One-tap scratch orders: show the saved phone with a change link. */
   phone?: string;
   onPhoneChange?: (p: string) => void;
@@ -64,6 +67,8 @@ const AddressFormModal = ({
   orderTotal,
   deliveryFee,
   onComplete,
+  initialCity = "",
+  initialCityId = null,
   phone,
   onPhoneChange,
 }: AddressFormModalProps) => {
@@ -103,14 +108,14 @@ const AddressFormModal = ({
     setSavedAddress(null);
     trackAddressFormViewed(orderId);
     trackAddressPopupOpened(orderId);
-    setForm({ region: "", address: "" });
-    setSelectedCityId(null);
-    // Autofocus city field so the keyboard opens on mount.
+    setForm({ region: initialCity, address: "" });
+    setSelectedCityId(initialCityId);
+    // Autofocus city only when the inline bundle form did not already collect it.
     const t = setTimeout(() => {
-      try { cityRef.current?.focus(); } catch {}
+      if (!initialCity) try { cityRef.current?.focus(); } catch {}
     }, 260);
     return () => clearTimeout(t);
-  }, [open, orderId]);
+  }, [open, orderId, initialCity, initialCityId]);
 
   useEffect(() => {
     if (!open) return;

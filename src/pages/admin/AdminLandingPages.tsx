@@ -24,6 +24,8 @@ import SatoriKnifeConfigEditor from '@/components/admin/SatoriKnifeConfigEditor'
 import { drByVariant } from '@/lib/drLandings';
 import { resolveSatoriConfig } from '@/lib/satoriKnifeConfig';
 import { keraveByVariant, resolveKeratinConfig } from '@/lib/keratinMaskConfig';
+import NewYearBundleConfigEditor from '@/components/admin/NewYearBundleConfigEditor';
+import { NEW_YEAR_BUNDLE_SLUG } from '@/lib/newYearBundle';
 
 interface LandingRow {
   id: string;
@@ -85,6 +87,7 @@ const EditDialog = ({
 
   const [heroTitle, setHeroTitle] = useState(cfg.hero_title || "");
   const [heroSubtitle, setHeroSubtitle] = useState(cfg.hero_subtitle || "");
+  const [newYearHeroImage, setNewYearHeroImage] = useState(cfg.new_year_bundle?.hero_image || "");
   const [useCod, setUseCod] = useState(row.landing_use_cod_modal);
   const [bypassMin, setBypassMin] = useState(row.landing_bypass_min_cart);
   const [upsellOverride, setUpsellOverride] = useState<boolean>(row.landing_upsell_enabled === true);
@@ -112,6 +115,7 @@ const EditDialog = ({
       ...(kerave ? {[kerave.configKey]:keratinConfig} : {}),
       ...(wood ? {wood_disc:woodConfig} : {}),
       ...(satori ? {[satori.configKey]:satoriConfig} : {}),
+      ...(row.product_handle === NEW_YEAR_BUNDLE_SLUG ? { new_year_bundle: { hero_image: newYearHeroImage.trim() || undefined } } : {}),
       hero_title: heroTitle || undefined,
       hero_subtitle: heroSubtitle || undefined,
       sections: sections.length > 0 ? sections : undefined,
@@ -214,6 +218,7 @@ const EditDialog = ({
               >
                 <option value="generic">generic</option>
                 <option value="tailored">tailored</option>
+                {row.product_handle === NEW_YEAR_BUNDLE_SLUG && <option value="new-year-bundle">new-year-bundle</option>}
               </select>
             </div>
             <div className="col-span-3 flex items-start gap-2 pt-2 border-t border-border/60 mt-1">
@@ -293,6 +298,7 @@ const EditDialog = ({
           {wood && <WoodDiscConfigEditor entry={wood} value={woodConfig} onChange={setWoodConfig} originalHandle={row.product_handle}/>}
           {satori && <SatoriKnifeConfigEditor entry={satori} value={satoriConfig} onChange={setSatoriConfig} originalHandle={row.product_handle}/>}
           {kerave && <KeratinMaskConfigEditor entry={kerave} value={keratinConfig} onChange={setKeratinConfig} originalHandle={row.product_handle}/>}
+          {row.product_handle === NEW_YEAR_BUNDLE_SLUG && <NewYearBundleConfigEditor value={newYearHeroImage} onChange={setNewYearHeroImage} />}
           {/* Bundle */}
           <div className="space-y-3">
             <div className="flex items-center gap-3">

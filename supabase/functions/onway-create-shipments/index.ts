@@ -12,6 +12,7 @@ import { apiBatchName, reviewBatchName, ONWAY_MAX_SEND_PER_REQUEST, pickTag, sku
 import { z } from "npm:zod@3";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { isTestOrder } from "../_shared/testOrders.ts";
+import { isCourierSingleLaneSkuSet } from "../_shared/newYearBundle.ts";
 import {
   alreadySent, buildOnwayPayload, isZeroPriceAllowed, maskPayload, missingFields, parseTracking, validPickupPhone,
 } from "./payload.ts";
@@ -174,7 +175,7 @@ Deno.serve(async (req) => {
       const skus = new Set(items.map((i: any) => String(i.sku || "")));
       const primary = [...items].map((i: any) => String(i.sku || ""))
         .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))[0] || "";
-      return { order: o, multi: skus.size > 2, primary, bin: binBySku[primary] || "", distinct: skus.size };
+      return { order: o, multi: !isCourierSingleLaneSkuSet([...skus]), primary, bin: binBySku[primary] || "", distinct: skus.size };
     });
     const primaryQty = (m: any) => (m.order.order_items || []).filter((i: any) => String(i.sku ?? "") === m.primary)
       .reduce((s: number, i: any) => s + Number(i.quantity || 1), 0);

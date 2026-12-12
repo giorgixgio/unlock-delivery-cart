@@ -1,7 +1,7 @@
 import { trackFunnel } from "@/lib/funnelTracker";
 import { isKeraveVariant } from '@/lib/keratinMaskConfig';
 import { drByProductId, drByVariant } from '@/lib/drLandings';
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
@@ -23,6 +23,10 @@ import { cleanPhoneInput, isValidGeorgianMobile } from "@/lib/phoneValidation";
 import { STANDARD_SHIPPING_FEE, normalizeOrderAmounts } from "@/lib/orderPricing";
 import { roundLandingSubtotal, getQtyDiscountPct, getDiscountedTotal } from "@/lib/landingDiscounts";
 import StockoutMessageView from "./StockoutMessageView";
+import OnwayCityPicker from "@/components/OnwayCityPicker";
+import { useOnwayCities } from "@/hooks/useOnwayCities";
+import { selectedCityValid } from "@/lib/onwayCities";
+import { buildNewYearBundleOrderItems, NEW_YEAR_BUNDLE_PRICE, NEW_YEAR_BUNDLE_SLUG } from "@/lib/newYearBundle";
 
 
 
@@ -34,11 +38,18 @@ interface CODFormModalProps {
   discountPct: number;
   landingSlug: string;
   landingVariant: string;
-  onPhoneOrderCreated: (orderId: string, orderNumber: string, orderTotal: number) => void;
+  onPhoneOrderCreated: (orderId: string, orderNumber: string, orderTotal: number, phone?: string, details?: { name: string; city: string; cityId: string | null }) => void;
   /** Fired when server returns an existing recent order for this phone+sku. */
   onDuplicateBlocked?: (orderNumber: string, createdAt: string) => void;
-  /** Free gift added to the order at 0 ₾ (one per order). */
-  giftProduct?: Product | null;
+  /** Free gifts added as real 0 ₾ lines; the New Year bundle has two. */
+  giftProducts?: Array<Product | null>;
+  /** Render the existing checkout inline and collect name + exact provider city. */
+  inline?: boolean;
+  collectNameAndCity?: boolean;
+  submitDisabled?: boolean;
+  disabledMessage?: string;
+  orderDisplay?: { title: string; image: string };
+  summaryQuantityLabel?: string;
   /** When true, delivery is free for this product's own landing orders (0 ₾ fee). */
   freeShipping?: boolean;
   /** Scratch-card promo: +1 unit of the same product at 0 ₾ (separate gift line). */
@@ -58,16 +69,28 @@ const CODFormModal = ({
   landingVariant,
   onPhoneOrderCreated,
   onDuplicateBlocked,
-  giftProduct: configuredGiftProduct,
+  giftProducts: configuredGiftProducts = [],
   freeShipping = false,
   scratchGift = false,
   oneTapPhone = "",
+  inline = false,
+  collectNameAndCity = false,
+  submitDisabled = false,
+  disabledMessage = "",
+  orderDisplay,
+  summaryQuantityLabel,
 }: CODFormModalProps) => {
-  // Only current offers can add a gift, even if a caller retains an old product.
-  const giftProduct = getFreeGiftOffer(product.sku) ? configuredGiftProduct : null;
+  // Only current offers can add gifts; the dedicated bundle passes its exact pair.
+  const giftProducts = landingSlug === NEW_YEAR_BUNDLE_SLUG
+    ? configuredGiftProducts.filter((gift): gift is Product => !!gift)
+    : getFreeGiftOffer(product.sku) ? configuredGiftProducts.filter((gift): gift is Product => !!gift).slice(0, 1) : [];
   const bonusActive = scratchGift && scratchGiftEligible(product.sku);
 
   const [phone, setPhone] = useState("");
+  const [customerName, setCustomerName] = useState("");
+  const [city, setCity] = useState("");
+  const [selectedCityId, setSelectedCityId] = useState<string | null>(null);
+  const { cities, loading: citiesLoading, error: citiesError } = useOnwayCities(inline && open);
   const [error, setError] = useState("");
   const [touched, setTouched] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -78,8 +101,9 @@ const CODFormModal = ({
 
   const cleanedPhone = cleanPhoneInput(phone);
   const isValid = isValidGeorgianMobile(cleanedPhone);
+  const detailsValid = !collectNameAndCity || (customerName.trim().length >= 2 && selectedCityValid(cities, selectedCityId, city));
   // Only dedicated variants are tagged so existing generic/camera analytics stay identical.
-  const variantMeta = isKeraveVariant(landingVariant) || drByProductId(drByVariant(landingVariant)?.productId) ? { landingVariant } : {};
+  const variantMeta = landingVariant === "new-year-bundle" || isKeraveVariant(landingVariant) || drByProductId(drByVariant(landingVariant)?.productId) ? { landingVariant } : {};
   useEffect(() => { if (open) trackFunnel("form_open", variantMeta); }, [open]);
   useEffect(() => { if (open && isValid) trackFunnel("phone_entered", variantMeta); }, [open, isValid]);
   const showInlineError = touched && !isValid && cleanedPhone.length > 0;
@@ -87,9 +111,11 @@ const CODFormModal = ({
   const unitPrice = product.price;
   const totalBefore = unitPrice * quantity;
   // Standard tiers use the shared price table (exact pack prices such as 3 discs = 29₾).
-  const rawSubtotal = discountPct === getQtyDiscountPct(quantity, product.sku)
-    ? getDiscountedTotal(unitPrice, quantity, product.sku)
-    : roundLandingSubtotal(totalBefore * (1 - discountPct / 100), product.sku);
+  const rawSubtotal = landingSlug === NEW_YEAR_BUNDLE_SLUG
+    ? NEW_YEAR_BUNDLE_PRICE
+    : discountPct === getQtyDiscountPct(quantity, product.sku)
+      ? getDiscountedTotal(unitPrice, quantity, product.sku)
+      : roundLandingSubtotal(totalBefore * (1 - discountPct / 100), product.sku);
   const shippingFee = freeShipping ? 0 : STANDARD_SHIPPING_FEE;
   const { subtotal: totalAfter, total: finalOrderTotal } = normalizeOrderAmounts(rawSubtotal, shippingFee);
 
@@ -104,6 +130,11 @@ const CODFormModal = ({
     }
     const saved = loadCustomerInfo();
     if (saved?.phone) setPhone(cleanPhoneInput(saved.phone));
+    if (collectNameAndCity) {
+      setCustomerName(saved?.name || "");
+      setCity(saved?.region || "");
+      setSelectedCityId(null);
+    }
     trackPhoneFormViewed(product.id);
   }, [open]);
 
@@ -131,6 +162,11 @@ const CODFormModal = ({
 
   const handleSubmit = async (override?: string) => {
     setTouched(true);
+    if (submitDisabled) { setError(disabledMessage); return; }
+    if (collectNameAndCity && !detailsValid) {
+      setError(customerName.trim().length < 2 ? "ჩაწერე სახელი და გვარი" : "აირჩიეთ ქალაქი სიიდან");
+      return;
+    }
     const submitPhone = override && isValidGeorgianMobile(override) ? override : cleanedPhone;
     if (!isValidGeorgianMobile(submitPhone)) {
       setError("");
@@ -155,7 +191,7 @@ const CODFormModal = ({
         stock: product.available,
       });
 
-      saveCustomerInfo({ phone: submitPhone, region: "", address: "" });
+      saveCustomerInfo({ name: collectNameAndCity ? customerName.trim() : undefined, phone: submitPhone, region: collectNameAndCity ? city : "", address: "" });
 
       const productSku = product.sku || product.id;
       const intentionalRepeat = consumeIntentionalRepeat(productSku);
@@ -165,12 +201,13 @@ const CODFormModal = ({
         debugLabel: "Landing page order submit",
         intentionalRepeat,
         order: {
-          customerName: submitPhone,
+          customerName: collectNameAndCity ? customerName.trim() : submitPhone,
           customerPhone: submitPhone,
-          items: [
+          ...(collectNameAndCity ? { city, region: city } : {}),
+          items: landingSlug === NEW_YEAR_BUNDLE_SLUG ? buildNewYearBundleOrderItems([product, ...giftProducts]) : [
             ...buildScratchGiftItems(product, quantity, bonusActive),
             // Free gift — real order line at 0 ₾ so pickers/courier labels see the SKU
-            ...buildFreeGiftItems(giftProduct),
+            ...buildFreeGiftItems(giftProducts),
           ],
           subtotal: totalAfter,
           total: finalOrderTotal,
@@ -229,23 +266,22 @@ const CODFormModal = ({
       // Show brief success flash
       setSuccess(true);
       setTimeout(() => {
-        onPhoneOrderCreated(order.id, order.public_order_number, totalAfter);
+        onPhoneOrderCreated(order.id, order.public_order_number, totalAfter, submitPhone, collectNameAndCity ? { name: customerName.trim(), city, cityId: selectedCityId } : undefined);
       }, 600);
 
     } catch (err: any) {
       console.error("Phone order failed:", err);
-      setError("შეკვეთა ვერ შეიქმნა. სცადეთ თავიდან.");
+      setError(String(err?.message || "").includes("NEW_YEAR_BUNDLE_SOLD_OUT") ? "ნაკრები ამოიწურა" : "შეკვეთა ვერ შეიქმნა. სცადეთ თავიდან.");
     } finally {
       setSubmitting(false);
     }
   };
 
-  return (
-    <Sheet open={open} onOpenChange={(o) => !o && onClose()}>
-      <SheetContent side="bottom" className="max-h-[80vh] rounded-t-2xl overflow-y-auto pb-8">
+  const FormTitle = ({ children, className }: { children: ReactNode; className?: string }) => inline ? <h2 className={className}>{children}</h2> : <SheetTitle className={className}>{children}</SheetTitle>;
+  const content = (<>
         {showStockout ? (
           <>
-            <SheetTitle className="sr-only">მარაგი ამოწურულია</SheetTitle>
+            <FormTitle className="sr-only">მარაგი ამოწურულია</FormTitle>
             <StockoutMessageView
               attemptId={stockoutAttemptId}
               onClose={() => {
@@ -257,7 +293,7 @@ const CODFormModal = ({
         ) : oneTap && !error ? (
           <div className="flex flex-col items-center justify-center py-10 gap-3">
             {success ? <CheckCircle2 className="w-14 h-14 text-success animate-bounce" /> : <Loader2 className="w-10 h-10 animate-spin text-primary" />}
-            <SheetTitle className="text-lg font-extrabold text-foreground">{success ? "✔️ შეკვეთა დაფიქსირდა" : "შეკვეთა ფორმდება..."}</SheetTitle>
+            <FormTitle className="text-lg font-extrabold text-foreground">{success ? "✔️ შეკვეთა დაფიქსირდა" : "შეკვეთა ფორმდება..."}</FormTitle>
             <p className="text-base font-bold text-foreground">📞 {formatGePhone(oneTapPhone)}</p>
             <p className="text-sm font-semibold text-success">+1 საჩუქარი (უფასო) — 0 ₾</p>
           </div>
@@ -268,21 +304,21 @@ const CODFormModal = ({
           </div>
         ) : (
           <>
-            <SheetTitle className="text-xl font-extrabold text-foreground mb-1">
+            <FormTitle className="text-xl font-extrabold text-foreground mb-1">
               შეუკვეთე 1 წუთში
-            </SheetTitle>
-            <p className="text-sm text-muted-foreground mb-5">მხოლოდ ტელეფონის ნომერი</p>
+            </FormTitle>
+            <p className="text-sm text-muted-foreground mb-5">{collectNameAndCity ? "სახელი, ტელეფონი და ქალაქი" : "მხოლოდ ტელეფონის ნომერი"}</p>
 
             {/* Order summary */}
             <div className="bg-accent/40 rounded-xl p-3 mb-5 flex items-center gap-3">
-              <img src={product.image} alt={product.title} className="w-14 h-14 rounded-lg object-cover" />
+              <img src={orderDisplay?.image || product.image} alt={orderDisplay?.title || product.title} className="w-14 h-14 rounded-lg object-cover" />
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-bold text-foreground truncate">{product.title}</p>
+                <p className="text-sm font-bold text-foreground truncate">{orderDisplay?.title || product.title}</p>
                 <p className="text-xs text-muted-foreground">
-                  {product.sku === "stikeri" ? `სულ ${quantity} ცალი` : <>
+                  {summaryQuantityLabel || (product.sku === "stikeri" ? `სულ ${quantity} ცალი` : <>
                     {quantity} ცალი × {unitPrice} ₾
                     {discountPct > 0 && ` (-${discountPct}%)`}
-                  </>}
+                  </>)}
                 </p>
               </div>
               <p className="text-lg font-extrabold text-primary">{Number.isInteger(totalAfter) ? totalAfter : totalAfter.toFixed(2)} ₾</p>
@@ -295,9 +331,9 @@ const CODFormModal = ({
               </div>
             )}
 
-            {/* Free gift line */}
-            {giftProduct && (
-              <div className="-mt-3 mb-5 flex items-center gap-3 rounded-xl border border-success/40 bg-success/10 p-3">
+            {/* Free gift lines */}
+            {giftProducts.map((giftProduct) => (
+              <div key={giftProduct.id} className="-mt-3 mb-5 flex items-center gap-3 rounded-xl border border-success/40 bg-success/10 p-3">
                 <img
                   src={giftProduct.image}
                   alt={giftProduct.title}
@@ -311,8 +347,22 @@ const CODFormModal = ({
                 </div>
                 <p className="text-base font-extrabold text-success">0 ₾</p>
               </div>
-            )}
+            ))}
 
+
+            {collectNameAndCity && <div className="mb-4 space-y-4">
+              <div>
+                <Label htmlFor="new-year-customer-name" className="text-sm font-bold text-foreground">სახელი და გვარი</Label>
+                <Input id="new-year-customer-name" autoComplete="name" value={customerName} onChange={(event) => { setCustomerName(event.target.value); if (error) setError(""); }} className="mt-1 h-12 !text-base" placeholder="შენი სახელი და გვარი" />
+              </div>
+              <div>
+                <Label className="text-sm font-bold text-foreground">ქალაქი / რეგიონი</Label>
+                <div className="mt-1"><OnwayCityPicker value={city} cities={cities} loading={citiesLoading} selectedId={selectedCityId}
+                  onChange={(value) => { setSelectedCityId(null); setCity(value); if (error) setError(""); }}
+                  onSelect={(selected) => { setSelectedCityId(selected.id); setCity(selected.name); if (error) setError(""); }}
+                  error={citiesError ? "ქალაქების სია ვერ ჩაიტვირთა. სცადეთ თავიდან." : undefined} /></div>
+              </div>
+            </div>}
 
             {/* Phone field */}
             <div className="mb-4">
@@ -337,7 +387,7 @@ const CODFormModal = ({
                     className={`h-12 text-base rounded-lg w-full pr-10 ${
                       showInlineError ? "border-destructive focus-visible:ring-destructive" : ""
                     } ${isValid ? "border-success focus-visible:ring-success" : ""}`}
-                    autoFocus
+                    autoFocus={!inline}
                   />
                   {isValid && (
                     <Check className="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 text-success" />
@@ -375,7 +425,8 @@ const CODFormModal = ({
 
             <Button
               onClick={() => handleSubmit()}
-              disabled={submitting || !isValid}
+              disabled={submitting || submitDisabled || (!inline && !isValid)}
+              data-inline-order={inline ? true : undefined}
               className="w-full h-14 text-lg font-bold rounded-xl bg-success hover:bg-success/90 text-success-foreground"
               size="lg"
             >
@@ -385,14 +436,16 @@ const CODFormModal = ({
                   იგზავნება...
                 </>
               ) : (
-                "შეუკვეთე"
+                submitDisabled ? disabledMessage : "შეუკვეთე"
               )}
             </Button>
           </>
         )}
-      </SheetContent>
-    </Sheet>
-  );
+      </>);
+  if (inline) return open ? <section id="new-year-bundle-order" aria-label="შეკვეთის ფორმა" className="scroll-mt-24 rounded-2xl border border-primary/25 bg-card p-4 shadow-md">{content}</section> : null;
+  return <Sheet open={open} onOpenChange={(o) => !o && onClose()}>
+    <SheetContent side="bottom" className="max-h-[80vh] rounded-t-2xl overflow-y-auto pb-8">{content}</SheetContent>
+  </Sheet>;
 };
 
 export default CODFormModal;

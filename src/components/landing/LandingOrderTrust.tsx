@@ -6,7 +6,7 @@ import { deliveredCountFloor } from '@/lib/landingPresentation';
 import type { Product } from '@/lib/constants';
 import ProductPhotoReviewStrip from './ProductPhotoReviewStrip';
 
-export default function LandingOrderTrust({ product }: { product: Product }) {
+export default function LandingOrderTrust({ product, showPhotoReviews = true }: { product: Product; showPhotoReviews?: boolean }) {
   const { data } = useQuery({
     queryKey: ['product-delivered-orders', product.id, product.sku],
     queryFn: async () => {
@@ -23,5 +23,5 @@ export default function LandingOrderTrust({ product }: { product: Product }) {
       <span className="flex gap-2 items-start"><PackageCheck className="w-4 h-4 shrink-0 text-muted-foreground" />{LANDING_POLICY_REASSURANCE.inspectionLabel}</span>
     </div>
     {count > 0 && <p className="flex items-center justify-center gap-2 text-sm font-bold"><Users className="w-4 h-4 text-success" />{count}+ მომხმარებელმა უკვე მიიღო</p>}
-  </div><ProductPhotoReviewStrip productId={product.id}/></>;
+  </div>{showPhotoReviews && <ProductPhotoReviewStrip productId={product.id}/>}</>;
 }
