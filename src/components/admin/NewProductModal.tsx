@@ -138,7 +138,7 @@ const NewProductModal = ({ open, onClose, onCreated, defaultWarehouse = "", edit
       if (newUrls.length) {
         setImages((prev) => {
           const next = [...prev, ...newUrls];
-          if (!primary) setPrimary(next[0]);
+          if (!primary || primary === "/placeholder.svg") setPrimary(newUrls[0]);
           return next;
         });
       }

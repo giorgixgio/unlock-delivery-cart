@@ -10,6 +10,7 @@ export { NEW_YEAR_BUNDLE_SLUG, NEW_YEAR_BUNDLE_SKUS, isCourierSingleLaneSkuSet, 
 
 export const NEW_YEAR_BUNDLE_PRICE = 29;
 export const NEW_YEAR_BUNDLE_CAP = 107;
+export const NEW_YEAR_BUNDLE_DISPLAY_CAP = 77;
 export const NEW_YEAR_BUNDLE_BASE_SKU = "dana";
 export const NEW_YEAR_BUNDLE_BASE_HANDLE = "satori-მრავალფუნქციური-სამზარეულოს-ხელსაწყო";
 
@@ -46,4 +47,9 @@ export function buildNewYearBundleOrderItems(products: Product[]): CartItem[] {
 
 export function newYearBundleRemaining(orderCount: number): number {
   return Math.max(0, NEW_YEAR_BUNDLE_CAP - Math.max(0, Math.trunc(orderCount)));
+}
+
+/** Presentation starts at 77; the database's real 107-order sales cap is unchanged. */
+export function newYearBundleDisplayRemaining(orderCount: number): number {
+  return Math.max(0, NEW_YEAR_BUNDLE_DISPLAY_CAP - Math.max(0, Math.trunc(orderCount)));
 }

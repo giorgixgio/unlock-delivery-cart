@@ -58,3 +58,25 @@ export async function fetchProductPhotoReviews(productId: string): Promise<Photo
   const urls = await signReviewPhotos(rows.flatMap(r=>r.photo_urls));
   return orderPhotoReviews(rows).map(r=>({...r,photos:r.photo_urls.flatMap(p=>urls.get(p) ? [urls.get(p) ?? ''] : [])}));
 }
+
+/** Round-robin products so a shared slider never groups all reviews by one item. */
+export function mixPhotoReviews(groups: PhotoReview[][]): PhotoReview[] {
+  const mixed: PhotoReview[] = [];
+  const seen = new Set<string>();
+  for (let index = 0; index < Math.max(0, ...groups.map((group) => group.length)); index++) {
+    for (const group of groups) {
+      const review = group[index];
+      if (review && !seen.has(review.id)) {
+        seen.add(review.id);
+        mixed.push(review);
+      }
+    }
+  }
+  return mixed;
+}
+
+export async function fetchProductsPhotoReviews(productIds: string[]): Promise<PhotoReview[]> {
+  const ids = [...new Set(productIds.filter(Boolean))];
+  const groups = await Promise.all(ids.map(fetchProductPhotoReviews));
+  return mixPhotoReviews(groups);
+}

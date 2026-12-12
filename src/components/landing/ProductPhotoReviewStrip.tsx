@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Star, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { fetchProductPhotoReviews, reviewSummary } from '@/lib/productPhotoReviews';
+import { fetchProductPhotoReviews, fetchProductsPhotoReviews, reviewSummary } from '@/lib/productPhotoReviews';
 
 function ReviewText({ text }: { text: string }) {
   const [expanded, setExpanded] = useState(false);
@@ -30,8 +30,14 @@ function ReviewText({ text }: { text: string }) {
   </div>;
 }
 
-export default function ProductPhotoReviewStrip({ productId }: { productId: string }) {
-  const { data: reviews = [] } = useQuery({queryKey:['product-photo-reviews',productId],queryFn:()=>fetchProductPhotoReviews(productId),staleTime:10*60*1000,gcTime:30*60*1000,refetchOnWindowFocus:false,refetchOnReconnect:true,retry:3,retryDelay:(attempt)=>Math.min(800*2**attempt,4000)});
+export default function ProductPhotoReviewStrip({ productId, productIds }: { productId?: string; productIds?: string[] }) {
+  const ids = productIds ?? [productId ?? ''];
+  const { data: reviews = [] } = useQuery({
+    queryKey: productIds ? ['product-photo-reviews','mixed',...ids] : ['product-photo-reviews',productId],
+    queryFn: () => productIds ? fetchProductsPhotoReviews(ids) : fetchProductPhotoReviews(productId ?? ''),
+    enabled: productIds ? ids.some(Boolean) : !!productId,
+    staleTime:10*60*1000,gcTime:30*60*1000,refetchOnWindowFocus:false,refetchOnReconnect:true,retry:3,retryDelay:(attempt)=>Math.min(800*2**attempt,4000),
+  });
   const [lightbox,setLightbox] = useState<{photos:string[];index:number;name:string} | null>(null);
   const [touchStart,setTouchStart] = useState<number | null>(null);
   if (!reviews.length) return null;

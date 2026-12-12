@@ -1,9 +1,8 @@
-import { useMemo, type ReactNode } from "react";
+import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, Check, Gift, PackageCheck, Phone, ShoppingCart, Truck } from "lucide-react";
 import logoSrc from "@/assets/logo.png";
 import { useSiteBranding } from "@/hooks/useSiteBranding";
-import { useProductReviews } from "@/hooks/useCameraReviews";
 import type { LastOrderRecord } from "@/lib/lastOrderStore";
 import { LANDING_POLICY_REASSURANCE } from "@/lib/storePolicies";
 import { NEW_YEAR_BUNDLE_PRICE, newYearBundleCatalogTotal } from "@/lib/newYearBundle";
@@ -17,7 +16,7 @@ import LandingOrderTrust from "./LandingOrderTrust";
 import LandingPolicyFaq from "./LandingPolicyFaq";
 import LandingStickyOrder from "./LandingStickyOrder";
 import StickyAnnouncementBar from "./StickyAnnouncementBar";
-import CameraReviewList from "./CameraReviewList";
+import ProductPhotoReviewStrip from "./ProductPhotoReviewStrip";
 import { NewYearLogoAccent } from "./NewYearOffer";
 
 const CARD_CONTENT = {
@@ -32,8 +31,8 @@ const CARD_CONTENT = {
     forWhom: "ვისთვის: სამზარეულოსთვის",
   },
   stikeri: {
-    name: "სიგნალის სტიკერი",
-    bullets: ["ეკვრება ტელეფონის უკანა მხარეს წამებში", "თხელია და ქეისის ქვეშაც ეტევა"],
+    name: "მობილური სიგნალის გამაძლიერებელი სტიკერი",
+    bullets: ["აძლიერებს მობილურ სიგნალს და აჩქარებს ინტერნეტს", "ეკვრება ტელეფონის უკანა მხარეს წამებში", "თხელია და ქეისის ქვეშაც ეტევა"],
     forWhom: "ვისთვის: ტელეფონისთვის",
   },
 } as const;
@@ -42,19 +41,19 @@ export default function NewYearBundleLanding({
   products,
   heroImage,
   remaining,
+  displayRemaining,
   onBuy,
   repeatBlocked,
   onReorder,
-  orderForm,
   stickyHidden,
 }: {
   products: Product[];
   heroImage?: string;
   remaining: number | null;
+  displayRemaining: number | null;
   onBuy: () => void;
   repeatBlocked: LastOrderRecord | null;
   onReorder: () => void;
-  orderForm: ReactNode;
   stickyHidden: boolean;
 }) {
   const { logoUrl: siteLogo, siteName } = useSiteBranding();
@@ -66,15 +65,6 @@ export default function NewYearBundleLanding({
   const catalogTotal = newYearBundleCatalogTotal(products);
   const gallery = [heroImage?.trim(), ...products.map((product) => product.image)].filter((image): image is string => !!image);
   const soldOut = remaining === 0;
-
-  const discReviews = useProductReviews(disc.id, disc.sku, false);
-  const danaReviews = useProductReviews(dana.id, dana.sku, false);
-  const stickerReviews = useProductReviews(sticker.id, sticker.sku, false);
-  const reviews = useMemo(() => {
-    const unique = new Map<string, (typeof discReviews.data extends infer T ? T extends (infer R)[] ? R : never : never)>();
-    for (const review of [...(discReviews.data ?? []), ...(danaReviews.data ?? []), ...(stickerReviews.data ?? [])]) unique.set(review.id, review);
-    return [...unique.values()].sort((a, b) => b.created_at.localeCompare(a.created_at));
-  }, [discReviews.data, danaReviews.data, stickerReviews.data]);
 
   const productLinks = <div className="mt-2 flex flex-wrap gap-x-3 gap-y-2">
     {orderedCards.map((product) => <Link key={product.id} to={`/p/${product.handle}`} className="font-bold text-primary underline underline-offset-4">{CARD_CONTENT[product.sku as keyof typeof CARD_CONTENT].name}</Link>)}
@@ -102,8 +92,8 @@ export default function NewYearBundleLanding({
             <span className="text-xl text-muted-foreground line-through">{catalogTotal}₾</span>
           </div>
         </div>
-        <StockLimitedPriceBadge remaining={remaining} />
-        <LandingOrderButton onOrder={onBuy} repeatBlocked={repeatBlocked} onReorder={onReorder} disabled={soldOut} label={soldOut ? "ნაკრები ამოიწურა" : "შეუკვეთე — გადახდა კურიერთან"} />
+        <StockLimitedPriceBadge remaining={displayRemaining} soldOut={soldOut} showDeliveryFee={false} />
+        <LandingOrderButton onOrder={onBuy} repeatBlocked={repeatBlocked} onReorder={onReorder} disabled={soldOut} label={soldOut ? "ნაკრები ამოიწურა" : "შეუკვეთე - გადახდა კურიერთან"} />
         <LandingOrderTrust product={dana} showPhotoReviews={false} />
       </section>
 
@@ -142,24 +132,19 @@ export default function NewYearBundleLanding({
         </div>)}
       </section>
 
-      {orderForm}
-
-      {reviews.length > 0 && <section aria-labelledby="new-year-reviews" className="space-y-4">
-        <h2 id="new-year-reviews" className="text-2xl font-extrabold">მომხმარებლების შეფასებები</h2>
-        <CameraReviewList reviews={reviews} />
-      </section>}
+      <ProductPhotoReviewStrip productIds={orderedCards.map((product) => product.id)} />
 
       <LandingPolicyFaq additionalItems={[
         { question: "შემიძლია ცალ-ცალკე ვიყიდო?", answer: <>დიახ, თითოეული ნივთი შეგიძლიათ შეიძინოთ ცალკე, მის ჩვეულებრივ ფასად:{productLinks}</> },
-        { question: "რას აკეთებს სიგნალის სტიკერი?", answer: "სტიკერი ეკვრება ტელეფონის უკანა მხარეს. შედეგი დამოკიდებულია ადგილმდებარეობასა და ოპერატორის დაფარვაზე — დეტალებს ოპერატორი ზარის დროს აგიხსნით." },
+        { question: "რას აკეთებს სიგნალის სტიკერი?", answer: "ეს არის მობილური სიგნალის გამაძლიერებელი სტიკერი, რომელიც აძლიერებს ქსელურ სიგნალს და აჩქარებს ინტერნეტს. ეკვრება ტელეფონის უკანა მხარეს; შედეგი დამოკიდებულია ადგილმდებარეობასა და ოპერატორის დაფარვაზე." },
         { question: "როგორ მოქმედებს უარი და დაბრუნება?", answer: LANDING_POLICY_REASSURANCE.refusalAnswer },
       ]} />
     </main>
 
     <LandingStickyOrder hidden={stickyHidden} className="fixed bottom-0 left-0 right-0 z-50 border-t border-border bg-card/95 p-3 shadow-lg backdrop-blur-sm">
       <div className="container mx-auto max-w-lg">
-        <Button type="button" onClick={onBuy} disabled={soldOut} className="h-14 w-full gap-2 rounded-xl bg-success text-base font-extrabold text-success-foreground hover:bg-success/90">
-          <ShoppingCart className="h-5 w-5" />{soldOut ? "ნაკრები ამოიწურა" : `${NEW_YEAR_BUNDLE_PRICE}₾ · შეუკვეთე`}
+        <Button type="button" onClick={onBuy} disabled={soldOut} className="h-14 w-full gap-2 rounded-xl bg-success px-3 text-base font-extrabold leading-tight text-success-foreground hover:bg-success/90">
+          <ShoppingCart className="h-5 w-5 shrink-0" />{soldOut ? "ნაკრები ამოიწურა" : "შეუკვეთე - გადახდა კურიერთან"}
         </Button>
       </div>
     </LandingStickyOrder>

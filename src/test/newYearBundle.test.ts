@@ -5,6 +5,7 @@ import {
   isCourierSingleLaneSkuSet,
   isNewYearBundleSkuSet,
   newYearBundleCatalogTotal,
+  newYearBundleDisplayRemaining,
   newYearBundleRemaining,
   resolveNewYearBundleProducts,
 } from "@/lib/newYearBundle";
@@ -44,6 +45,15 @@ describe("New Year three-product bundle", () => {
     [0, 107], [1, 106], [106, 1], [107, 0], [108, 0],
   ])("computes 107 minus non-cancelled orders: %i orders leaves %i", (orders, remaining) => {
     expect(newYearBundleRemaining(orders)).toBe(remaining);
+  });
+
+  it("starts the customer-facing counter at 77 without changing the real 107-order cap", () => {
+    expect(newYearBundleDisplayRemaining(0)).toBe(77);
+    expect(newYearBundleDisplayRemaining(1)).toBe(76);
+    expect(newYearBundleDisplayRemaining(76)).toBe(1);
+    expect(newYearBundleDisplayRemaining(77)).toBe(0);
+    expect(newYearBundleRemaining(77)).toBe(30);
+    expect(newYearBundleRemaining(107)).toBe(0);
   });
 
   it("keeps only the exact bundle trio in the single courier lane", () => {
