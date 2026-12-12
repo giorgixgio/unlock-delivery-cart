@@ -310,6 +310,23 @@ const CODFormModal = ({
             <p className="text-sm text-muted-foreground mb-5">{collectNameAndCity ? "სახელი, ტელეფონი და ქალაქი" : "მხოლოდ ტელეფონის ნომერი"}</p>
 
             {/* Order summary */}
+            {landingSlug === NEW_YEAR_BUNDLE_SLUG ? (
+              <div className="rounded-xl border border-primary/20 bg-accent/40 p-3 mb-5">
+                <p className="text-base font-extrabold text-foreground">საახალწლო ნაკრები — 3 ნივთი</p>
+                <div className="my-3 space-y-2">
+                  {[product, ...giftProducts].map((item) => (
+                    <div key={item.id} className="flex items-center gap-3">
+                      <img src={item.image} alt={item.title} className="h-10 w-10 rounded-lg object-cover" />
+                      <p className="min-w-0 text-sm font-semibold text-foreground">{item.title}</p>
+                    </div>
+                  ))}
+                </div>
+                <div className="flex items-center justify-between gap-3 border-t border-primary/20 pt-3">
+                  <p className="text-base font-bold text-foreground">ნაკრების ფასი — სამივე ნივთი</p>
+                  <p className="shrink-0 text-xl font-extrabold text-primary">{totalAfter} ₾</p>
+                </div>
+              </div>
+            ) : (
             <div className="bg-accent/40 rounded-xl p-3 mb-5 flex items-center gap-3">
               <img src={orderDisplay?.image || product.image} alt={orderDisplay?.title || product.title} className="w-14 h-14 rounded-lg object-cover" />
               <div className="flex-1 min-w-0">
@@ -323,6 +340,7 @@ const CODFormModal = ({
               </div>
               <p className="text-lg font-extrabold text-primary">{Number.isInteger(totalAfter) ? totalAfter : totalAfter.toFixed(2)} ₾</p>
             </div>
+            )}
 
             {bonusActive && (
               <div className="-mt-3 mb-5 flex items-center justify-between gap-3 rounded-xl border border-success/40 bg-success/10 p-3">
@@ -332,7 +350,7 @@ const CODFormModal = ({
             )}
 
             {/* Free gift lines */}
-            {giftProducts.map((giftProduct) => (
+            {landingSlug !== NEW_YEAR_BUNDLE_SLUG && giftProducts.map((giftProduct) => (
               <div key={giftProduct.id} className="-mt-3 mb-5 flex items-center gap-3 rounded-xl border border-success/40 bg-success/10 p-3">
                 <img
                   src={giftProduct.image}
