@@ -47,11 +47,9 @@ describe("New Year three-product bundle", () => {
     expect(newYearBundleRemaining(orders)).toBe(remaining);
   });
 
-  it("starts the customer-facing counter at 77 without changing the real 107-order cap", () => {
-    expect(newYearBundleDisplayRemaining(0)).toBe(77);
-    expect(newYearBundleDisplayRemaining(1)).toBe(76);
-    expect(newYearBundleDisplayRemaining(76)).toBe(1);
-    expect(newYearBundleDisplayRemaining(77)).toBe(0);
+  it("keeps the customer-facing counter frozen at 73 without changing the real 107-order cap", () => {
+    expect(newYearBundleDisplayRemaining()).toBe(73);
+    expect(newYearBundleRemaining(0)).toBe(107);
     expect(newYearBundleRemaining(77)).toBe(30);
     expect(newYearBundleRemaining(107)).toBe(0);
   });

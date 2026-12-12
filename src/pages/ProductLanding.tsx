@@ -424,7 +424,7 @@ const GenericLanding = ({
 
   const bundleGiftProducts = bundlePresentation ? bundlePresentation.products.filter((item) => item.sku !== "dana") : giftProduct ? [giftProduct] : [];
   const bundleRemaining = bundlePresentation ? bundleStatus?.remaining ?? null : null;
-  const bundleDisplayRemaining = bundlePresentation && bundleStatus ? newYearBundleDisplayRemaining(bundleStatus.orderCount) : null;
+  const bundleDisplayRemaining = bundlePresentation ? newYearBundleDisplayRemaining() : null;
   const checkoutForm = <CODFormModal
     open={codOpen}
     onClose={() => setCodOpen(false)}
