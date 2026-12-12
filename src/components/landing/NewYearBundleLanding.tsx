@@ -40,7 +40,6 @@ const CARD_CONTENT = {
 export default function NewYearBundleLanding({
   products,
   heroImage,
-  remaining,
   displayRemaining,
   onBuy,
   repeatBlocked,
@@ -49,7 +48,6 @@ export default function NewYearBundleLanding({
 }: {
   products: Product[];
   heroImage?: string;
-  remaining: number | null;
   displayRemaining: number | null;
   onBuy: () => void;
   repeatBlocked: LastOrderRecord | null;
@@ -64,7 +62,6 @@ export default function NewYearBundleLanding({
   const orderedCards = [disc, dana, sticker];
   const catalogTotal = newYearBundleCatalogTotal(products);
   const gallery = [heroImage?.trim(), ...products.map((product) => product.image)].filter((image): image is string => !!image);
-  const soldOut = remaining === 0;
 
   const productLinks = <div className="mt-2 flex flex-wrap gap-x-3 gap-y-2">
     {orderedCards.map((product) => <Link key={product.id} to={`/p/${product.handle}`} className="font-bold text-primary underline underline-offset-4">{CARD_CONTENT[product.sku as keyof typeof CARD_CONTENT].name}</Link>)}
@@ -92,8 +89,8 @@ export default function NewYearBundleLanding({
             <span className="text-xl text-muted-foreground line-through">{catalogTotal}₾</span>
           </div>
         </div>
-        <StockLimitedPriceBadge remaining={displayRemaining} soldOut={soldOut} showDeliveryFee={false} />
-        <LandingOrderButton onOrder={onBuy} repeatBlocked={repeatBlocked} onReorder={onReorder} disabled={soldOut} label={soldOut ? "ნაკრები ამოიწურა" : "შეუკვეთე - გადახდა კურიერთან"} />
+        <StockLimitedPriceBadge remaining={displayRemaining} showDeliveryFee={false} />
+        <LandingOrderButton onOrder={onBuy} repeatBlocked={repeatBlocked} onReorder={onReorder} label="შეუკვეთე - გადახდა კურიერთან" />
         <LandingOrderTrust product={dana} showPhotoReviews={false} />
       </section>
 
@@ -143,8 +140,8 @@ export default function NewYearBundleLanding({
 
     <LandingStickyOrder hidden={stickyHidden} className="fixed bottom-0 left-0 right-0 z-50 border-t border-border bg-card/95 p-3 shadow-lg backdrop-blur-sm">
       <div className="container mx-auto max-w-lg">
-        <Button type="button" onClick={onBuy} disabled={soldOut} className="h-14 w-full gap-2 rounded-xl bg-success px-3 text-base font-extrabold leading-tight text-success-foreground hover:bg-success/90">
-          <ShoppingCart className="h-5 w-5 shrink-0" />{soldOut ? "ნაკრები ამოიწურა" : "შეუკვეთე - გადახდა კურიერთან"}
+        <Button type="button" onClick={onBuy} className="h-14 w-full gap-2 rounded-xl bg-success px-3 text-base font-extrabold leading-tight text-success-foreground hover:bg-success/90">
+          <ShoppingCart className="h-5 w-5 shrink-0" />შეუკვეთე - გადახდა კურიერთან
         </Button>
       </div>
     </LandingStickyOrder>

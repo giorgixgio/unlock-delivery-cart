@@ -9,7 +9,6 @@ import {
 export { NEW_YEAR_BUNDLE_SLUG, NEW_YEAR_BUNDLE_SKUS, isCourierSingleLaneSkuSet, isNewYearBundleSkuSet };
 
 export const NEW_YEAR_BUNDLE_PRICE = 29;
-export const NEW_YEAR_BUNDLE_CAP = 107;
 /** Frozen customer-facing counter: it never moves as orders arrive. */
 export const NEW_YEAR_BUNDLE_DISPLAY_REMAINING = 73;
 export const NEW_YEAR_BUNDLE_BASE_SKU = "dana";
@@ -46,11 +45,7 @@ export function buildNewYearBundleOrderItems(products: Product[]): CartItem[] {
   });
 }
 
-export function newYearBundleRemaining(orderCount: number): number {
-  return Math.max(0, NEW_YEAR_BUNDLE_CAP - Math.max(0, Math.trunc(orderCount)));
-}
-
-/** Frozen display count; the database's real 107-order sales cap is unchanged. */
+/** Frozen display count; the offer itself has no sales ceiling. */
 export function newYearBundleDisplayRemaining(): number {
   return NEW_YEAR_BUNDLE_DISPLAY_REMAINING;
 }

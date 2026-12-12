@@ -6,6 +6,7 @@ import { resolve } from "node:path";
 const migrations = [
   "drizzle/migrations/0127_new_year_three_product_bundle.sql",
   "drizzle/migrations/0128_fix_new_year_bundle_advisory_lock.sql",
+  "drizzle/migrations/0129_remove_new_year_bundle_cap.sql",
 ].map((path) => resolve(process.cwd(), path));
 
 async function database() {
@@ -27,22 +28,31 @@ async function database() {
   return db;
 }
 
-describe("New Year bundle database cap", () => {
-  it("stops at 107, releases cancelled bundles, ignores tests and permits existing-order updates", async () => {
+describe("New Year bundle has no sales ceiling", () => {
+  it("drops the blocking trigger so bundle orders are never rejected by count", async () => {
     const db = await database();
     try {
-      await db.exec(`INSERT INTO public.orders(tags,status) SELECT ARRAY['landing:3-nivti-29'],'new' FROM generate_series(1,107)`);
-      expect((await db.query("SELECT * FROM public.new_year_bundle_status()")).rows[0]).toMatchObject({ offer_cap: 107, order_count: 107, remaining: 0 });
-      await expect(db.exec(`INSERT INTO public.orders(tags,status) VALUES (ARRAY['landing:3-nivti-29'],'new')`)).rejects.toThrow("NEW_YEAR_BUNDLE_SOLD_OUT");
+      const triggers = await db.query(
+        "SELECT count(*)::int AS n FROM pg_trigger WHERE tgname = 'orders_new_year_bundle_cap' AND NOT tgisinternal",
+      );
+      expect(triggers.rows[0]).toMatchObject({ n: 0 });
+    } finally {
+      await db.close();
+    }
+  }, 30_000);
 
-      await db.exec(`UPDATE public.orders SET status='confirmed' WHERE tags @> ARRAY['landing:3-nivti-29']`);
+  it("keeps accepting bundle orders past the old 107 limit and still counts real ones", async () => {
+    const db = await database();
+    try {
+      await db.exec(`INSERT INTO public.orders(tags,status) SELECT ARRAY['landing:3-nivti-29'],'new' FROM generate_series(1,110)`);
+      expect((await db.query("SELECT order_count FROM public.new_year_bundle_status()")).rows[0]).toMatchObject({ order_count: 110 });
+
+      await db.exec(`UPDATE public.orders SET status='canceled' WHERE id=(SELECT id FROM public.orders WHERE tags @> ARRAY['landing:3-nivti-29'] LIMIT 1)`);
       await db.exec(`INSERT INTO public.orders(tags,status) VALUES (ARRAY['landing:3-nivti-29','test_sku'],'new'), (ARRAY['other'],'new')`);
-      expect((await db.query("SELECT remaining FROM public.new_year_bundle_status()")).rows[0]).toMatchObject({ remaining: 0 });
+      expect((await db.query("SELECT order_count FROM public.new_year_bundle_status()")).rows[0]).toMatchObject({ order_count: 109 });
 
-      await db.exec(`UPDATE public.orders SET status='canceled' WHERE id=(SELECT id FROM public.orders WHERE tags @> ARRAY['landing:3-nivti-29'] AND NOT tags @> ARRAY['test_sku'] LIMIT 1)`);
-      expect((await db.query("SELECT order_count,remaining FROM public.new_year_bundle_status()")).rows[0]).toMatchObject({ order_count: 106, remaining: 1 });
       await db.exec(`INSERT INTO public.orders(tags,status) VALUES (ARRAY['landing:3-nivti-29'],'new')`);
-      expect((await db.query("SELECT remaining FROM public.new_year_bundle_status()")).rows[0]).toMatchObject({ remaining: 0 });
+      expect((await db.query("SELECT order_count FROM public.new_year_bundle_status()")).rows[0]).toMatchObject({ order_count: 110 });
     } finally {
       await db.close();
     }

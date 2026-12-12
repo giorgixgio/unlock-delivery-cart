@@ -6,7 +6,6 @@ import {
   isNewYearBundleSkuSet,
   newYearBundleCatalogTotal,
   newYearBundleDisplayRemaining,
-  newYearBundleRemaining,
   resolveNewYearBundleProducts,
 } from "@/lib/newYearBundle";
 import { skuWithQtyText } from "../../supabase/functions/_shared/courierLabel";
@@ -41,17 +40,8 @@ describe("New Year three-product bundle", () => {
     expect(resolveNewYearBundleProducts(catalog.slice(0, 2))).toBeNull();
   });
 
-  it.each([
-    [0, 107], [1, 106], [106, 1], [107, 0], [108, 0],
-  ])("computes 107 minus non-cancelled orders: %i orders leaves %i", (orders, remaining) => {
-    expect(newYearBundleRemaining(orders)).toBe(remaining);
-  });
-
-  it("keeps the customer-facing counter frozen at 73 without changing the real 107-order cap", () => {
+  it("shows a frozen 73 and never reports the offer as sold out", () => {
     expect(newYearBundleDisplayRemaining()).toBe(73);
-    expect(newYearBundleRemaining(0)).toBe(107);
-    expect(newYearBundleRemaining(77)).toBe(30);
-    expect(newYearBundleRemaining(107)).toBe(0);
   });
 
   it("keeps only the exact bundle trio in the single courier lane", () => {

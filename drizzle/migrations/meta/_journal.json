@@ -904,6 +904,13 @@
       "when": 1797114415739,
       "tag": "0128_fix_new_year_bundle_advisory_lock",
       "breakpoints": true
+    },
+    {
+      "idx": 129,
+      "version": "7",
+      "when": 1797119876997,
+      "tag": "0129_remove_new_year_bundle_cap",
+      "breakpoints": true
     }
   ]
 }

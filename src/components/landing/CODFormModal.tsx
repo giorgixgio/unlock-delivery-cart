@@ -271,7 +271,7 @@ const CODFormModal = ({
 
     } catch (err: any) {
       console.error("Phone order failed:", err);
-      setError(String(err?.message || "").includes("NEW_YEAR_BUNDLE_SOLD_OUT") ? "ნაკრები ამოიწურა" : "შეკვეთა ვერ შეიქმნა. სცადეთ თავიდან.");
+      setError("შეკვეთა ვერ შეიქმნა. სცადეთ თავიდან.");
     } finally {
       setSubmitting(false);
     }
