@@ -1,11 +1,10 @@
-import { Suspense } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { lazyWithRetry as lazy } from '@/lib/deployGuard';
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate, useParams, useSearchParams, useLocation } from "react-router-dom";
-import { useEffect } from "react";
 import { trackPageView } from "@/lib/metaPixel";
 import { useSiteBranding } from "@/hooks/useSiteBranding";
 import { CartProvider } from "@/contexts/CartContext";
@@ -16,8 +15,8 @@ import { CheckoutGateProvider } from "@/contexts/CheckoutGateContext";
 import { CartOverlayProvider, useCartOverlay } from "@/contexts/CartOverlayContext";
 import { LandingPageProvider } from "@/contexts/LandingPageContext";
 import Index from "./pages/Index";
-import Cart from "./pages/Cart";
-import OrderSuccess from "./pages/OrderSuccess";
+const Cart = lazy(() => import("./pages/Cart"));
+const OrderSuccess = lazy(() => import("./pages/OrderSuccess"));
 import StickyCartHUD from "./components/StickyCartHUD";
 import NotFound from "./pages/NotFound";
 const AdminLogin = lazy(() => import("./pages/admin/AdminLogin"));
@@ -32,9 +31,9 @@ const CourierExportSettings = lazy(() => import("./pages/admin/CourierExportSett
 const AdminDashboard = lazy(() => import("./pages/admin/AdminDashboard"));
 const AdminBatches = lazy(() => import("./pages/admin/AdminBatches"));
 const AdminBatchDetail = lazy(() => import("./pages/admin/AdminBatchDetail"));
-import Shop from "./pages/Shop";
-import ProductLanding from "./pages/ProductLanding";
-import BundleLanding from "./pages/BundleLanding";
+const Shop = lazy(() => import("./pages/Shop"));
+const ProductLanding = lazy(() => import("./pages/ProductLanding"));
+const BundleLanding = lazy(() => import("./pages/BundleLanding"));
 const AdminLandingPages = lazy(() => import("./pages/admin/AdminLandingPages"));
 const AdminProductsImport = lazy(() => import("./pages/admin/AdminProductsImport"));
 const AdminPackingList = lazy(() => import("./pages/admin/AdminPackingList"));
@@ -73,11 +72,11 @@ const AdminIssues = lazy(() => import('./pages/admin/AdminIssues'));
 const AdminImportCalculator = lazy(() => import('./pages/admin/AdminImportCalculator'));
 const AccountantLayout = lazy(() => import('./pages/accountant/AccountantLayout'));
 const AccountantPortal = lazy(() => import('./pages/accountant/AccountantPortal'));
-import ReviewForm from './pages/ReviewForm';
+const ReviewForm = lazy(() => import('./pages/ReviewForm'));
 const OrderTracking = lazy(() => import('./pages/OrderTracking'));
 const RefundRequest = lazy(() => import('./pages/RefundRequest'));
 const AdminCustomerFeedback = lazy(() => import('./pages/admin/AdminCustomerFeedback'));
-import StorePolicy from './pages/StorePolicy';
+const StorePolicy = lazy(() => import('./pages/StorePolicy'));
 import StorePolicyFooter from './components/StorePolicyFooter';
 import { STORE_POLICY_LINKS } from '@/lib/storePolicies';
 
@@ -142,7 +141,12 @@ const LegacyProductRedirect = () => {
 
 const CartOverlayRenderer = () => {
   const { isCartOpen } = useCartOverlay();
-  return <Cart isOpen={isCartOpen} />;
+  const [hasOpened, setHasOpened] = useState(false);
+  useEffect(() => {
+    if (isCartOpen) setHasOpened(true);
+  }, [isCartOpen]);
+  if (!hasOpened) return null;
+  return <Suspense fallback={null}><Cart isOpen={isCartOpen} /></Suspense>;
 };
 
 /** Applies per-domain storefront branding (never on /admin or /accountant) */
@@ -179,6 +183,7 @@ const App = () => (
               <CheckoutGateProvider>
                   <MetaPageViewTracker />
                   <StorefrontBranding />
+                  <Suspense fallback={<div className="min-h-screen bg-background" />}>
                   <Routes>
                     {/* Storefront */}
                     <Route path="/" element={<Index />} />
@@ -287,7 +292,8 @@ const App = () => (
                     </Route>
 
                     <Route path="*" element={<NotFound />} />
-                  </Routes>
+                   </Routes>
+                  </Suspense>
                   <StorePolicyFooter />
                   <StickyCartHUD />
                   <CartOverlayRenderer />

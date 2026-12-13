@@ -1,10 +1,12 @@
-import React, { createContext, useContext, useState, useCallback, useRef } from "react";
+import React, { createContext, useContext, useState, useCallback, useRef, Suspense } from "react";
 import { trackEvent } from "@/lib/analytics";
 import { useCart } from "@/contexts/CartContext";
 import { useCartOverlay } from "@/contexts/CartOverlayContext";
-import SoftCheckoutSheet from "@/components/SoftCheckoutSheet";
+import { lazyWithRetry } from "@/lib/deployGuard";
 import { Product } from "@/lib/constants";
 import { toast } from "sonner";
+
+const SoftCheckoutSheet = lazyWithRetry(() => import("@/components/SoftCheckoutSheet"));
 
 interface CheckoutGateContextType {
   handleCheckoutIntent: (source: string) => void;
@@ -30,6 +32,7 @@ export const CheckoutGateProvider: React.FC<{ children: React.ReactNode }> = ({ 
   const { isUnlocked, addItem, itemCount, threshold, total } = useCart();
   const { openCart } = useCartOverlay();
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [sheetMounted, setSheetMounted] = useState(false);
   const [source, setSource] = useState("");
   const [lastAddedProduct, setLastAddedProduct] = useState<Product | null>(null);
   const addCountRef = useRef(0);
@@ -46,6 +49,7 @@ export const CheckoutGateProvider: React.FC<{ children: React.ReactNode }> = ({ 
         openCart();
       } else {
         setSource(src);
+        setSheetMounted(true);
         setSheetOpen(true);
       }
     },
@@ -116,6 +120,7 @@ export const CheckoutGateProvider: React.FC<{ children: React.ReactNode }> = ({ 
       // Open upsell sheet whenever still below threshold
       if (postCount < threshold) {
         setSource(src);
+        setSheetMounted(true);
         setSheetOpen(true);
       }
     },
@@ -125,12 +130,14 @@ export const CheckoutGateProvider: React.FC<{ children: React.ReactNode }> = ({ 
   return (
     <CheckoutGateContext.Provider value={{ handleCheckoutIntent, addAndGate, lastAddedProduct }}>
       {children}
-      <SoftCheckoutSheet
-        open={sheetOpen}
-        onClose={handleCloseSheet}
-        onProceed={proceedToCheckout}
-        source={source}
-      />
+      {sheetMounted && <Suspense fallback={null}>
+        <SoftCheckoutSheet
+          open={sheetOpen}
+          onClose={handleCloseSheet}
+          onProceed={proceedToCheckout}
+          source={source}
+        />
+      </Suspense>}
     </CheckoutGateContext.Provider>
   );
 };

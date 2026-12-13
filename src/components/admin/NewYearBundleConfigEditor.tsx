@@ -3,16 +3,16 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 
-async function toWebp(file: File) {
+async function toWebp(file: File, width?: number, quality = 0.86) {
   const bitmap = await createImageBitmap(file);
-  const scale = Math.min(1, 1400 / Math.max(bitmap.width, bitmap.height));
+  const scale = width ? width / bitmap.width : Math.min(1, 1400 / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(bitmap.width * scale);
   canvas.height = Math.round(bitmap.height * scale);
   const context = canvas.getContext("2d");
   if (!context) throw new Error("Canvas unavailable");
   context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  return new Promise<Blob>((resolve, reject) => canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error("WebP conversion failed")), "image/webp", 0.86));
+  return new Promise<Blob>((resolve, reject) => canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error("WebP conversion failed")), "image/webp", quality));
 }
 
 export default function NewYearBundleConfigEditor({ value, onChange }: { value: string; onChange: (url: string) => void }) {
@@ -23,11 +23,22 @@ export default function NewYearBundleConfigEditor({ value, onChange }: { value: 
     setUploading(true);
     setError("");
     try {
-      const blob = await toWebp(file);
-      const path = `landing/3-nivti-29/hero-${Date.now()}.webp`;
-      const { error: uploadError } = await supabase.storage.from("product-images").upload(path, blob, { contentType: "image/webp", upsert: false });
-      if (uploadError) throw uploadError;
-      onChange(supabase.storage.from("product-images").getPublicUrl(path).data.publicUrl);
+      const [blob, mobile, desktop] = await Promise.all([toWebp(file), toWebp(file, 400, 0.8), toWebp(file, 800, 0.82)]);
+      const basePath = `landing/3-nivti-29/hero-${Date.now()}`;
+      const uploads = [
+        { path: `${basePath}.webp`, blob },
+        { path: `${basePath}_400x.webp`, blob: mobile },
+        { path: `${basePath}_800x.webp`, blob: desktop },
+      ];
+      await Promise.all(uploads.map(async ({ path, blob }) => {
+        const { error: uploadError } = await supabase.storage.from("product-images").upload(path, blob, {
+          contentType: "image/webp",
+          cacheControl: "31536000, immutable",
+          upsert: false,
+        });
+        if (uploadError) throw uploadError;
+      }));
+      onChange(supabase.storage.from("product-images").getPublicUrl(`${basePath}.webp`).data.publicUrl);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Upload failed");
     } finally {

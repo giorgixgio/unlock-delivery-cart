@@ -1,5 +1,6 @@
-import { useEffect, useMemo } from "react";
+import { useMemo } from "react";
 import { useNearViewport } from "@/hooks/useNearViewport";
+import { getNewYearBundleHeroSources } from "@/lib/newYearBundleHero";
 import { Link } from "react-router-dom";
 import { ArrowLeft, Check, Gift, PackageCheck, Phone, ShoppingCart, Truck } from "lucide-react";
 import logoSrc from "@/assets/logo.png";
@@ -64,15 +65,7 @@ export default function NewYearBundleLanding({
   const catalogTotal = newYearBundleCatalogTotal(products);
   const { ref: reviewsRef, near: reviewsNear } = useNearViewport<HTMLDivElement>("600px");
   const gallery = [heroImage?.trim(), ...products.map((product) => product.image)].filter((image): image is string => !!image);
-
-  // Start the hero download as early as possible (LCP element).
-  useEffect(() => {
-    const href = gallery[0];
-    if (!href || document.querySelector(`link[rel="preload"][href="${CSS.escape(href)}"]`)) return;
-    const link = document.createElement("link");
-    link.rel = "preload"; link.as = "image"; link.href = href; link.setAttribute("fetchpriority", "high");
-    document.head.appendChild(link);
-  }, [gallery[0]]);
+  const heroSources = useMemo(() => getNewYearBundleHeroSources(heroImage), [heroImage]);
 
   const productLinks = <div className="mt-2 flex flex-wrap gap-x-3 gap-y-2">
     {orderedCards.map((product) => <Link key={product.id} to={`/p/${product.handle}`} className="font-bold text-primary underline underline-offset-4">{CARD_CONTENT[product.sku as keyof typeof CARD_CONTENT].name}</Link>)}
@@ -89,7 +82,7 @@ export default function NewYearBundleLanding({
     </header>
 
     <main className="container mx-auto max-w-lg space-y-7 px-4 pt-7">
-      <ProductImageSlider images={gallery} alt="საახალწლო სამი ნივთის ნაკრები" />
+      <ProductImageSlider images={gallery} alt="საახალწლო სამი ნივთის ნაკრები" primaryImage={heroSources ?? undefined} />
 
       <section aria-labelledby="new-year-bundle-title" className="space-y-4">
         <div>

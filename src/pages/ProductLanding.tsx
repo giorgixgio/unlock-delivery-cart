@@ -70,6 +70,7 @@ const SatoriKnifeLanding = lazyWithRetry(() => import('@/components/landing/Sato
 import { keraveBySlug, keraveFor, keratinBump, keratinPreviewMode, resolveKeratinConfig, type KeraveProduct, type KeratinMaskConfig } from '@/lib/keratinMaskConfig';
 import { bumpLineTotal } from '@/lib/bumpPricing';
 import { NEW_YEAR_BUNDLE_SKUS, NEW_YEAR_BUNDLE_BASE_HANDLE, NEW_YEAR_BUNDLE_SLUG, newYearBundleDisplayRemaining, resolveNewYearBundleProducts, type NewYearBundlePresentation } from '@/lib/newYearBundle';
+import { getNewYearBundleHeroSources } from '@/lib/newYearBundleHero';
 const KeratinMaskLanding = lazyWithRetry(() => import('@/components/landing/KeratinMaskLanding'));
 const NewYearBundleLanding = lazyWithRetry(() => import('@/components/landing/NewYearBundleLanding'));
 
@@ -101,6 +102,26 @@ const ProductLanding = () => {
   const bundleHeroImage = bundleCatalogProduct?.image && bundleCatalogProduct.image !== "/placeholder.svg"
     ? bundleCatalogProduct.image
     : landingConfig?.landing_config?.new_year_bundle?.hero_image;
+
+  // Preload before the presentation chunk mounts so the mobile hero starts with the data.
+  useEffect(() => {
+    if (!isNewYearBundle || !bundleHeroImage) return;
+    const sources = getNewYearBundleHeroSources(bundleHeroImage);
+    const href = sources?.src ?? bundleHeroImage;
+    const alreadyPreloaded = Array.from(document.querySelectorAll<HTMLLinkElement>('link[rel="preload"][as="image"]'))
+      .some((link) => link.getAttribute("href") === href);
+    if (alreadyPreloaded) return;
+    const link = document.createElement("link");
+    link.rel = "preload";
+    link.as = "image";
+    link.href = href;
+    link.setAttribute("fetchpriority", "high");
+    if (sources) {
+      link.setAttribute("imagesrcset", sources.srcSet);
+      link.setAttribute("imagesizes", sources.sizes);
+    }
+    document.head.appendChild(link);
+  }, [isNewYearBundle, bundleHeroImage]);
 
   // A cached (possibly older) catalog may not contain a newly added product yet —
   // keep showing the skeleton until the fresh catalog arrives before saying "not found".

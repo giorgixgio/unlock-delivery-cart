@@ -82,7 +82,7 @@ export default function HomeHero({ products }: { products: Product[] }) {
             </div>
             <div className="relative h-full" style={{ transform: `translate(${tilt.x * -18}px, ${tilt.y * -14}px)`, transition: "transform .3s ease-out" }}>
               {imgs[i]?.[0] && (
-                <img src={imgs[i][0].image} alt={imgs[i][0].title} loading={i === 0 ? "eager" : "lazy"} fetchPriority={i === 0 ? "high" : "auto"} width={260} height={260}
+                <img src={imgs[i][0].image} alt={imgs[i][0].title} loading={i === 0 ? "eager" : "lazy"} ref={i === 0 ? (node) => node?.setAttribute("fetchpriority", "high") : undefined} width={260} height={260}
                   className="absolute top-1/2 right-0 md:right-10 -translate-y-1/2 w-32 h-32 md:w-64 md:h-64 object-cover rounded-3xl shadow-2xl ring-4 ring-primary-foreground/30 tm-float" />
               )}
               {imgs[i]?.[1] && (

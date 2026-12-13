@@ -6,9 +6,15 @@ interface ProductImageSliderProps {
   images: string[];
   alt: string;
   children?: React.ReactNode; // overlay badges
+  primaryImage?: {
+    src: string;
+    srcSet?: string;
+    sizes?: string;
+    placeholderSrc?: string;
+  };
 }
 
-const ProductImageSlider = ({ images, alt, children }: ProductImageSliderProps) => {
+const ProductImageSlider = ({ images, alt, children, primaryImage }: ProductImageSliderProps) => {
   const [current, setCurrent] = useState(0);
   const trackRef = useRef<HTMLDivElement>(null);
   const touchStartX = useRef(0);
@@ -42,11 +48,26 @@ const ProductImageSlider = ({ images, alt, children }: ProductImageSliderProps) 
         {safeImages.map((src, i) => (
           <img
             key={i}
-            src={shopifyThumb(src, 800)}
+            src={i === 0 && primaryImage ? primaryImage.src : shopifyThumb(src, 800)}
+            srcSet={i === 0 ? primaryImage?.srcSet : undefined}
+            sizes={i === 0 ? primaryImage?.sizes : undefined}
             alt={`${alt} ${i + 1}`}
             className="w-full h-full object-cover flex-shrink-0"
-            style={{ minWidth: "100%" }}
+            style={{
+              minWidth: "100%",
+              backgroundImage: i === 0 && primaryImage?.placeholderSrc ? `url("${primaryImage.placeholderSrc}")` : undefined,
+              backgroundSize: "cover",
+              backgroundPosition: "center",
+            }}
             loading={i === 0 ? "eager" : "lazy"}
+            ref={i === 0 ? (node) => node?.setAttribute("fetchpriority", "high") : undefined}
+            onError={(event) => {
+              if (i !== 0 || !primaryImage?.srcSet) return;
+              const fallback = shopifyThumb(safeImages[0], 800);
+              if (event.currentTarget.getAttribute("src") === fallback) return;
+              event.currentTarget.removeAttribute("srcset");
+              event.currentTarget.src = fallback;
+            }}
           />
         ))}
       </div>
