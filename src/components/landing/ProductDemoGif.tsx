@@ -1,5 +1,6 @@
 import { getProductDemoMedia } from "@/lib/productDemoMedia";
 import { Play } from "lucide-react";
+import { useNearViewport } from "@/hooks/useNearViewport";
 
 interface ProductDemoGifProps {
   sku: string | number | undefined | null;
@@ -13,6 +14,8 @@ interface ProductDemoGifProps {
  */
 const ProductDemoGif = ({ sku, passiveVideo = false }: ProductDemoGifProps) => {
   const media = getProductDemoMedia(sku);
+  // Videos download only when scrolled near, so they never compete with the hero.
+  const { ref: nearRef, near } = useNearViewport<HTMLDivElement>("300px");
   if (!media) return null;
   const passive = media.passiveVideo || passiveVideo;
 
@@ -31,8 +34,8 @@ const ProductDemoGif = ({ sku, passiveVideo = false }: ProductDemoGifProps) => {
           </span>
         </div>
 
-        <div className="relative aspect-square w-full max-w-[280px] overflow-hidden rounded-xl bg-muted shadow-md ring-1 ring-border">
-          {media.type === "video" ? (
+        <div ref={nearRef} className="relative aspect-square w-full max-w-[280px] overflow-hidden rounded-xl bg-muted shadow-md ring-1 ring-border">
+          {media.type === "video" ? (!near ? <div className="h-full w-full" aria-hidden /> : (
             <video
               src={media.src}
               aria-label={media.caption}
@@ -51,7 +54,7 @@ const ProductDemoGif = ({ sku, passiveVideo = false }: ProductDemoGifProps) => {
                 void video.play().catch(() => {});
               } : undefined}
             />
-          ) : (
+          )) : (
             <img
               src={media.src}
               alt={media.caption}

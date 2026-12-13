@@ -313,3 +313,24 @@ export function useLandingProduct(lookup: { id?: string | null; handle?: string 
 
   return { data, isLoading, isFetching, isPlaceholderData, error };
 }
+
+/** Loads only the given SKUs (e.g. the New Year bundle) instead of the full catalog. */
+export function useProductsBySkus(skus: readonly string[], enabled = true) {
+  const { data: rawProducts, isLoading, isFetching } = useQuery({
+    queryKey: ["products-by-sku", ...skus],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("products").select(PRODUCT_SELECT_COLS).in("sku", skus as string[]);
+      if (error) throw error;
+      return (data ?? []).map((row) => mapDbProduct(row as DbProduct));
+    },
+    enabled: enabled && skus.length > 0,
+    staleTime: 5 * 60 * 1000,
+    gcTime: 30 * 60 * 1000,
+    refetchOnWindowFocus: false,
+    retry: 2,
+    placeholderData: () => readCache()?.data?.filter((p) => skus.includes(String(p.sku))),
+  });
+  const overrides = useSyncExternalStore(subscribeOverrides, getStockOverrides);
+  const data = useMemo(() => rawProducts?.map((p) => overrides[p.id] !== undefined ? { ...p, available: overrides[p.id] } : p), [rawProducts, overrides]);
+  return { data, isLoading, isFetching };
+}

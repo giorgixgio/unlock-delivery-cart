@@ -43,7 +43,8 @@ const LandingUpsellSheet = ({
   onComplete,
   onSkip,
 }: LandingUpsellSheetProps) => {
-  const { data: allProducts = [] } = useProducts();
+  // Fetch the catalog only once the sheet opens, so landings never download it up front.
+  const { data: allProducts = [] } = useProducts({ enabled: open });
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [submitting, setSubmitting] = useState(false);
 

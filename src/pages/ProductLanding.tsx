@@ -11,7 +11,7 @@ import { useMemo, useEffect, useState, lazy, Suspense, useRef } from "react";
 import logoSrc from "@/assets/logo.png";
 import { useSiteBranding } from "@/hooks/useSiteBranding";
 import { useParams, useNavigate } from "react-router-dom";
-import { useLandingProduct, useProducts, useStorefrontProducts } from "@/hooks/useProducts";
+import { useLandingProduct, useProducts, useProductsBySkus, useStorefrontProducts } from "@/hooks/useProducts";
 import { useLandingPage } from "@/contexts/LandingPageContext";
 import { useLandingConfig } from "@/hooks/useLandingConfig";
 import { useGlobalUpsellsEnabled, resolveUpsellEnabled, isLandingOfferAllowed } from "@/hooks/useUpsellsEnabled";
@@ -69,7 +69,7 @@ const WoodDiscLanding = lazyWithRetry(() => import('@/components/landing/WoodDis
 const SatoriKnifeLanding = lazyWithRetry(() => import('@/components/landing/SatoriKnifeLanding'));
 import { keraveBySlug, keraveFor, keratinBump, keratinPreviewMode, resolveKeratinConfig, type KeraveProduct, type KeratinMaskConfig } from '@/lib/keratinMaskConfig';
 import { bumpLineTotal } from '@/lib/bumpPricing';
-import { NEW_YEAR_BUNDLE_BASE_HANDLE, NEW_YEAR_BUNDLE_SLUG, newYearBundleDisplayRemaining, resolveNewYearBundleProducts, type NewYearBundlePresentation } from '@/lib/newYearBundle';
+import { NEW_YEAR_BUNDLE_SKUS, NEW_YEAR_BUNDLE_BASE_HANDLE, NEW_YEAR_BUNDLE_SLUG, newYearBundleDisplayRemaining, resolveNewYearBundleProducts, type NewYearBundlePresentation } from '@/lib/newYearBundle';
 const KeratinMaskLanding = lazyWithRetry(() => import('@/components/landing/KeratinMaskLanding'));
 const NewYearBundleLanding = lazyWithRetry(() => import('@/components/landing/NewYearBundleLanding'));
 
@@ -91,7 +91,7 @@ const ProductLanding = () => {
   }, [slug]);
 
   const { data: product, isLoading, isFetching, isPlaceholderData } = useLandingProduct(lookup);
-  const { data: bundleCatalog, isLoading: bundleCatalogLoading, isFetching: bundleCatalogFetching } = useProducts({ enabled: isNewYearBundle });
+  const { data: bundleCatalog, isLoading: bundleCatalogLoading, isFetching: bundleCatalogFetching } = useProductsBySkus(NEW_YEAR_BUNDLE_SKUS, isNewYearBundle);
   const bundleProducts = useMemo(() => isNewYearBundle ? resolveNewYearBundleProducts(bundleCatalog) : null, [isNewYearBundle, bundleCatalog]);
   const { data: bundleCatalogProduct } = useLandingProduct({ handle: isNewYearBundle ? NEW_YEAR_BUNDLE_SLUG : null });
 
