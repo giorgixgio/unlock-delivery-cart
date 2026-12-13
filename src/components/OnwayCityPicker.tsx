@@ -30,7 +30,7 @@ export default function OnwayCityPicker({ value, onChange, onSelect, cities, err
       .find(el => !own.contains(el) && (own.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING));
     if (!next) return;
     next.focus({ preventScroll: true });
-    next.scrollIntoView({ behavior: "smooth", block: "center" });
+    setTimeout(() => next.scrollIntoView({ behavior: "smooth", block: "center" }), 350);
     const host = next.parentElement;
     next.classList.remove("address-attn"); void next.offsetWidth; next.classList.add("address-attn");
     host?.setAttribute("data-attn-hint", "ქუჩა, სახლის ნომერი, ბინა");

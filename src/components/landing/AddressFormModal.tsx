@@ -231,7 +231,7 @@ const AddressFormModal = ({
             aria-label="დახურვა"
             className="landing-address-close absolute z-[2] w-9 h-9 rounded-full text-muted-foreground/70 hover:text-foreground hover:bg-muted/70 flex items-center justify-center transition-colors bg-background/80 backdrop-blur-sm"
             style={{
-              top: "calc(28px + env(safe-area-inset-top) + 10px)",
+              top: compact ? "8px" : "calc(28px + env(safe-area-inset-top) + 10px)",
               right: "14px",
             }}
           >
@@ -247,8 +247,8 @@ const AddressFormModal = ({
           className="mx-auto w-full"
           style={{
             maxWidth: 480,
-            paddingTop: TOP_SAFE_PADDING,
-            paddingBottom: BOTTOM_SAFE_PADDING,
+            paddingTop: compact ? 14 : TOP_SAFE_PADDING,
+            paddingBottom: compact ? 24 : BOTTOM_SAFE_PADDING,
             paddingLeft: 20,
             paddingRight: 20,
             boxSizing: "border-box",
@@ -258,7 +258,7 @@ const AddressFormModal = ({
           {view === "form" && (
             <>
               {/* Step label + progress bar (1/2 — address is now first) */}
-              <div className="pb-3">
+              <div className={compact ? "hidden" : "pb-3"}>
                 <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
                   ნაბიჯი 1/2
                 </p>
@@ -275,18 +275,18 @@ const AddressFormModal = ({
               {/* BIG unmissable confirmation card — solid green, large text */}
               <SheetTitle asChild>
                 <div
-                  className="rounded-[20px] bg-emerald-500 text-white shadow-md"
-                  style={{ padding: "18px 20px" }}
+                  className={compact ? "rounded-xl bg-emerald-500 text-white mr-10" : "rounded-[20px] bg-emerald-500 text-white shadow-md"}
+                  style={{ padding: compact ? "8px 12px" : "18px 20px" }}
                   role="status"
                   aria-live="polite"
                 >
                   <div className="flex items-start gap-2.5">
                     <CheckCircle2 className="w-7 h-7 flex-shrink-0 mt-[1px]" />
                     <div className="min-w-0">
-                      <p className="font-extrabold leading-tight" style={{ fontSize: "clamp(18px, 5vw, 22px)" }}>
+                      <p className="font-extrabold leading-tight" style={{ fontSize: compact ? 16 : "clamp(18px, 5vw, 22px)" }}>
                         შეკვეთა #{orderNumber} მიღებულია
                       </p>
-                      <p className="mt-1 font-semibold text-white/95 leading-snug" style={{ fontSize: "clamp(13px, 3.6vw, 15px)" }}>
+                      <p className={compact ? "hidden" : "mt-1 font-semibold text-white/95 leading-snug"} style={{ fontSize: "clamp(13px, 3.6vw, 15px)" }}>
                         არ საჭიროებს ხელახლა შეკვეთას
                       </p>
                     </div>
@@ -296,12 +296,12 @@ const AddressFormModal = ({
               {phone && orderId && <ScratchPhoneLine orderId={orderId} phone={phone} onChange={(p) => onPhoneChange?.(p)} />}
 
               {/* Short helper line */}
-              <p className="mt-4 text-[13px] font-semibold text-foreground leading-snug">
+              <p className={compact ? "hidden" : "mt-4 text-[13px] font-semibold text-foreground leading-snug"}>
                 დაამატე მისამართი — ოპერატორი აღარ დაგირეკავს დასაზუსტებლად
               </p>
 
               {/* Fields — placed immediately, above the fold */}
-              <div className="space-y-4 mt-3">
+              <div className={compact ? "space-y-3 mt-3" : "space-y-4 mt-3"}>
                 <div>
                   <Label className="text-[14px] font-bold text-foreground">ქალაქი / რეგიონი</Label>
                   <div className="mt-1.5">
