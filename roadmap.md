@@ -1,3 +1,7 @@
+# Roadmap — Mobile checkout keypad
+- [x] Keep phone and address action buttons outside scrolling content and above the visible keypad area; open the phone keypad only on tap.
+- [x] Three viewport regression tests and mobile intercepted checkout checks pass, including Safari viewport panning and scrolling. No real order or SMS sent; physical iPhone verification remains with the owner.
+
 # Roadmap — New Year bundle refinements
 - [x] Restore the standard phone-first popup/address flow with the requested CTA wording; keep the three-line 29 GEL order composition.
 - [x] Keep the real 107-order cap while starting the display counter at 77, hide only the visible delivery-fee line, clarify the signal-booster copy, and mix real photo reviews in a slider.

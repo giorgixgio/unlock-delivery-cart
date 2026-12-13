@@ -24,6 +24,7 @@ import { useOnwayCities } from "@/hooks/useOnwayCities";
 import { selectedCityValid } from "@/lib/onwayCities";
 import { getAddressSuggestions } from "@/lib/addressPredictor";
 import { loadCustomerInfo, saveCustomerInfo } from "@/lib/customerStore";
+import { useVisualViewportSheet } from "@/hooks/useVisualViewportSheet";
 
 const schema = z.object({
   region: z.string().trim().max(100),
@@ -72,6 +73,7 @@ const AddressFormModal = ({
   phone,
   onPhoneChange,
 }: AddressFormModalProps) => {
+  const { style: sheetStyle, compact } = useVisualViewportSheet(open, true);
   const [form, setForm] = useState({ region: "", address: "" });
   const { cities, loading: citiesLoading, error: citiesError } = useOnwayCities(open);
   const [selectedCityId, setSelectedCityId] = useState<string | null>(null);
@@ -218,7 +220,8 @@ const AddressFormModal = ({
     <Sheet open={open} onOpenChange={(o) => !o && requestClose()}>
       <SheetContent
         side="bottom"
-        className="h-[100dvh] max-h-[100dvh] rounded-t-3xl p-0 overflow-hidden flex flex-col [&>button.absolute]:hidden border-0"
+        className="h-[100dvh] max-h-[100dvh] rounded-t-3xl p-0 overflow-hidden flex flex-col gap-0 transition-none [&>button.absolute:not(.landing-address-close)]:hidden border-0"
+        style={sheetStyle}
         onOpenAutoFocus={(e) => e.preventDefault()}
       >
         {/* Soft close (X) */}
@@ -226,7 +229,7 @@ const AddressFormModal = ({
           <button
             onClick={requestClose}
             aria-label="დახურვა"
-            className="fixed z-[2] w-9 h-9 rounded-full text-muted-foreground/70 hover:text-foreground hover:bg-muted/70 flex items-center justify-center transition-colors bg-background/80 backdrop-blur-sm"
+            className="landing-address-close absolute z-[2] w-9 h-9 rounded-full text-muted-foreground/70 hover:text-foreground hover:bg-muted/70 flex items-center justify-center transition-colors bg-background/80 backdrop-blur-sm"
             style={{
               top: "calc(28px + env(safe-area-inset-top) + 10px)",
               right: "14px",
@@ -237,7 +240,7 @@ const AddressFormModal = ({
         )}
 
         {/* Scrollable content area */}
-        <div className="flex-1 overflow-y-auto relative">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain relative">
 
         {/* Scroll container with safe-area padding */}
         <div
@@ -420,13 +423,14 @@ const AddressFormModal = ({
           )}
         </div>
 
-        {/* Sticky footer with primary CTA */}
+        </div>
+        {/* Non-scrolling footer stays above the keyboard. */}
         {view === "form" && (
           <div
-            className="sticky bottom-0 left-0 right-0 z-10 bg-background border-t border-border px-5 pt-3"
-            style={{ paddingBottom: "calc(12px + env(safe-area-inset-bottom))" }}
+            className="shrink-0 z-10 bg-background border-t border-border px-5 pt-3"
+            style={{ paddingBottom: compact ? 12 : "calc(12px + env(safe-area-inset-bottom))" }}
           >
-            <div className="flex items-center justify-center gap-2 mb-2.5">
+            <div className={compact ? "hidden" : "flex items-center justify-center gap-2 mb-2.5"}>
               <span className="text-[11px] font-extrabold uppercase tracking-wide text-muted-foreground">
                 გადახდის მეთოდი:
               </span>
@@ -468,7 +472,6 @@ const AddressFormModal = ({
             </button>
           </div>
         )}
-      </div>
       </SheetContent>
     </Sheet>
   );

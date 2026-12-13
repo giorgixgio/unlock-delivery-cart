@@ -26,6 +26,7 @@ import StockoutMessageView from "./StockoutMessageView";
 import OnwayCityPicker from "@/components/OnwayCityPicker";
 import { useOnwayCities } from "@/hooks/useOnwayCities";
 import { selectedCityValid } from "@/lib/onwayCities";
+import { useVisualViewportSheet } from "@/hooks/useVisualViewportSheet";
 import { buildNewYearBundleOrderItems, NEW_YEAR_BUNDLE_PRICE, NEW_YEAR_BUNDLE_SLUG } from "@/lib/newYearBundle";
 
 
@@ -98,6 +99,7 @@ const CODFormModal = ({
   const [stockoutAttemptId, setStockoutAttemptId] = useState<string | null>(null);
   const [showStockout, setShowStockout] = useState(false);
   const navigate = useNavigate();
+  const { style: sheetStyle, compact } = useVisualViewportSheet(open && !inline);
 
   const cleanedPhone = cleanPhoneInput(phone);
   const isValid = isValidGeorgianMobile(cleanedPhone);
@@ -303,12 +305,14 @@ const CODFormModal = ({
             <p className="text-lg font-extrabold text-foreground">✔️ შეკვეთა დაფიქსირდა</p>
           </div>
         ) : (
-          <>
+          <div className={inline ? undefined : "min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pt-6"}>
             <FormTitle className="text-xl font-extrabold text-foreground mb-1">
               შეუკვეთე 1 წუთში
             </FormTitle>
             <p className="text-sm text-muted-foreground mb-5">{collectNameAndCity ? "სახელი, ტელეფონი და ქალაქი" : "მხოლოდ ტელეფონის ნომერი"}</p>
 
+            {compact && <p className="mb-3 text-base font-bold text-foreground">{landingSlug === NEW_YEAR_BUNDLE_SLUG ? "საახალწლო ნაკრები — 3 ნივთი" : orderDisplay?.title || product.title} — {totalAfter} ₾</p>}
+            <div className={compact ? "hidden" : undefined}>
             {/* Order summary */}
             {landingSlug === NEW_YEAR_BUNDLE_SLUG ? (
               <div className="rounded-xl border border-primary/20 bg-accent/40 p-3 mb-5">
@@ -366,6 +370,7 @@ const CODFormModal = ({
                 <p className="text-base font-extrabold text-success">0 ₾</p>
               </div>
             ))}
+            </div>
 
 
             {collectNameAndCity && <div className="mb-4 space-y-4">
@@ -384,7 +389,7 @@ const CODFormModal = ({
 
             {/* Phone field */}
             <div className="mb-4">
-              <Label className="text-sm font-bold text-foreground">ტელეფონი</Label>
+              <Label htmlFor={inline ? "landing-inline-phone" : "landing-popup-phone"} className="text-sm font-bold text-foreground">ტელეფონი</Label>
               <div className="mt-1 flex items-center gap-2">
                 <div className="flex items-center gap-1.5 h-12 px-3 bg-muted rounded-lg border border-border text-sm font-semibold text-foreground select-none flex-shrink-0">
                   <span className="text-base">🇬🇪</span>
@@ -392,6 +397,7 @@ const CODFormModal = ({
                 </div>
                 <div className="relative flex-1">
                   <Input
+                    id={inline ? "landing-inline-phone" : "landing-popup-phone"}
                     type="tel"
                     inputMode="numeric"
                     maxLength={9}
@@ -405,7 +411,6 @@ const CODFormModal = ({
                     className={`h-12 text-base rounded-lg w-full pr-10 ${
                       showInlineError ? "border-destructive focus-visible:ring-destructive" : ""
                     } ${isValid ? "border-success focus-visible:ring-success" : ""}`}
-                    autoFocus={!inline}
                   />
                   {isValid && (
                     <Check className="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 text-success" />
@@ -441,6 +446,9 @@ const CODFormModal = ({
               )}
             </div>
 
+          </div>
+        )}
+        {!showStockout && !(oneTap && !error) && !success && <div className={inline ? undefined : "shrink-0 border-t border-border bg-background px-6 pt-3"} style={inline ? undefined : { paddingBottom: compact ? 12 : "calc(12px + env(safe-area-inset-bottom))" }}>
             <Button
               onClick={() => handleSubmit()}
               disabled={submitting || submitDisabled || (!inline && !isValid)}
@@ -457,12 +465,11 @@ const CODFormModal = ({
                 submitDisabled ? disabledMessage : "შეუკვეთე"
               )}
             </Button>
-          </>
-        )}
+          </div>}
       </>);
   if (inline) return open ? <section id="new-year-bundle-order" aria-label="შეკვეთის ფორმა" className="scroll-mt-24 rounded-2xl border border-primary/25 bg-card p-4 shadow-md">{content}</section> : null;
   return <Sheet open={open} onOpenChange={(o) => !o && onClose()}>
-    <SheetContent side="bottom" className="max-h-[80vh] rounded-t-2xl overflow-y-auto pb-8">{content}</SheetContent>
+    <SheetContent side="bottom" style={sheetStyle} onOpenAutoFocus={(event) => event.preventDefault()} className="max-h-[80dvh] rounded-t-2xl overflow-hidden p-0 flex flex-col gap-0 transition-none">{content}</SheetContent>
   </Sheet>;
 };
 
