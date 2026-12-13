@@ -2,19 +2,22 @@ import { useState, useRef, useCallback } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { shopifyThumb } from "@/hooks/useProducts";
 
+export interface ProductImageSource {
+  src: string;
+  srcSet?: string;
+  sizes?: string;
+  placeholderSrc?: string;
+}
+
 interface ProductImageSliderProps {
   images: string[];
   alt: string;
   children?: React.ReactNode; // overlay badges
-  primaryImage?: {
-    src: string;
-    srcSet?: string;
-    sizes?: string;
-    placeholderSrc?: string;
-  };
+  primaryImage?: ProductImageSource;
+  imageSources?: Array<ProductImageSource | null>;
 }
 
-const ProductImageSlider = ({ images, alt, children, primaryImage }: ProductImageSliderProps) => {
+const ProductImageSlider = ({ images, alt, children, primaryImage, imageSources }: ProductImageSliderProps) => {
   const [current, setCurrent] = useState(0);
   const trackRef = useRef<HTMLDivElement>(null);
   const touchStartX = useRef(0);
@@ -45,31 +48,32 @@ const ProductImageSlider = ({ images, alt, children, primaryImage }: ProductImag
         onTouchStart={onTouchStart}
         onTouchEnd={onTouchEnd}
       >
-        {safeImages.map((src, i) => (
-          <img
+        {safeImages.map((src, i) => {
+          const optimized = (i === 0 && primaryImage ? primaryImage : imageSources?.[i]) ?? null;
+          return <img
             key={i}
-            src={i === 0 && primaryImage ? primaryImage.src : shopifyThumb(src, 800)}
-            srcSet={i === 0 ? primaryImage?.srcSet : undefined}
-            sizes={i === 0 ? primaryImage?.sizes : undefined}
+            src={optimized?.src ?? shopifyThumb(src, 800)}
+            srcSet={optimized?.srcSet}
+            sizes={optimized?.sizes}
             alt={`${alt} ${i + 1}`}
             className="w-full h-full object-cover flex-shrink-0"
             style={{
               minWidth: "100%",
-              backgroundImage: i === 0 && primaryImage?.placeholderSrc ? `url("${primaryImage.placeholderSrc}")` : undefined,
+              backgroundImage: optimized?.placeholderSrc ? `url("${optimized.placeholderSrc}")` : undefined,
               backgroundSize: "cover",
               backgroundPosition: "center",
             }}
             loading={i === 0 ? "eager" : "lazy"}
             ref={i === 0 ? (node) => node?.setAttribute("fetchpriority", "high") : undefined}
             onError={(event) => {
-              if (i !== 0 || !primaryImage?.srcSet) return;
-              const fallback = shopifyThumb(safeImages[0], 800);
+              if (!optimized?.srcSet) return;
+              const fallback = shopifyThumb(src, 800);
               if (event.currentTarget.getAttribute("src") === fallback) return;
               event.currentTarget.removeAttribute("srcset");
               event.currentTarget.src = fallback;
             }}
-          />
-        ))}
+          />;
+        })}
       </div>
 
       {/* Dots */}

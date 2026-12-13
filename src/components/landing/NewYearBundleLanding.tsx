@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { useNearViewport } from "@/hooks/useNearViewport";
 import { getNewYearBundleHeroSources } from "@/lib/newYearBundleHero";
+import { getNewYearBundleProductImageSources } from "@/lib/newYearBundleProductImages";
 import { Link } from "react-router-dom";
 import { ArrowLeft, Check, Gift, PackageCheck, Phone, ShoppingCart, Truck } from "lucide-react";
 import logoSrc from "@/assets/logo.png";
@@ -64,8 +65,9 @@ export default function NewYearBundleLanding({
   const orderedCards = [disc, dana, sticker];
   const catalogTotal = newYearBundleCatalogTotal(products);
   const { ref: reviewsRef, near: reviewsNear } = useNearViewport<HTMLDivElement>("600px");
-  const gallery = [heroImage?.trim(), ...products.map((product) => product.image)].filter((image): image is string => !!image);
+  const gallery = useMemo(() => [heroImage?.trim(), ...products.map((product) => product.image)].filter((image): image is string => !!image), [heroImage, products]);
   const heroSources = useMemo(() => getNewYearBundleHeroSources(heroImage), [heroImage]);
+  const gallerySources = useMemo(() => gallery.map((image) => getNewYearBundleProductImageSources(image)), [gallery]);
 
   const productLinks = <div className="mt-2 flex flex-wrap gap-x-3 gap-y-2">
     {orderedCards.map((product) => <Link key={product.id} to={`/p/${product.handle}`} className="font-bold text-primary underline underline-offset-4">{CARD_CONTENT[product.sku as keyof typeof CARD_CONTENT].name}</Link>)}
@@ -82,7 +84,7 @@ export default function NewYearBundleLanding({
     </header>
 
     <main className="container mx-auto max-w-lg space-y-7 px-4 pt-7">
-      <ProductImageSlider images={gallery} alt="საახალწლო სამი ნივთის ნაკრები" primaryImage={heroSources ?? undefined} />
+      <ProductImageSlider images={gallery} alt="საახალწლო სამი ნივთის ნაკრები" primaryImage={heroSources ?? undefined} imageSources={gallerySources} />
 
       <section aria-labelledby="new-year-bundle-title" className="space-y-4">
         <div>
