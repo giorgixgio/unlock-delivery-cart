@@ -23,3 +23,5 @@
 - Call Queue demo mode is admin-only, front-end mock, never writes; its isolated screen shares the live card and injects mock data into every action to keep onboarding away from real services.
 
 - SKU-specific fixed packs use shared landingDiscounts for storefront, checkout and operator edits; persist final unit counts and paid line totals so reporting reads agreed money, not catalog multiplication.
+
+- Landing price split tests live in `src/lib/priceTests.ts`: `withPriceTest` reprices the product once in ProductLanding (never the bundle), the arm is sticky per visitor, orders get a `price_test:<sku>_<price>` tag, and staff re-pricing resolves the base through `tierBasePrice`, so quantity edits keep the price the customer saw.
