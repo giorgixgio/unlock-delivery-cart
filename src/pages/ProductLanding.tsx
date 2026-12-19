@@ -6,6 +6,7 @@ import LandingOrderButton from '@/components/landing/LandingOrderButton';
 import LandingStickyOrder from '@/components/landing/LandingStickyOrder';
 import { useInlineOrderVisibility } from '@/hooks/useInlineOrderVisibility';
 import { trackFunnel } from "@/lib/funnelTracker";
+import { withPriceTest } from "@/lib/priceTests";
 import { lazyWithRetry } from "@/lib/deployGuard";
 import { useMemo, useEffect, useState, lazy, Suspense, useRef } from "react";
 import logoSrc from "@/assets/logo.png";
@@ -152,27 +153,29 @@ const ProductLanding = () => {
     return <Suspense fallback={<div className="min-h-screen bg-background" />}><GenericLanding product={product} landingSlug={NEW_YEAR_BUNDLE_SLUG} upsellOverride={false} onePlusOneEnabled={false} offerTimerMinutes={59} presentation={{ type: "new-year-bundle", products: bundleProducts, heroImage: bundleHeroImage }} /></Suspense>;
   }
 
+  // Price split tests apply to the product's own landing only, never to the bundle above.
+  const shownProduct = withPriceTest(product);
   const keraveEntry = keraveFor(slug, product.id);
   if (keraveEntry) {
-    return <Suspense fallback={<div className="min-h-screen bg-background" />}><GenericLanding product={product} landingSlug={landingSlug || slug || ''} upsellOverride={null} onePlusOneEnabled={false} offerTimerMinutes={59} keratinConfig={landingConfig?.landing_config?.[keraveEntry.configKey]} keraveEntry={keraveEntry} /></Suspense>;
+    return <Suspense fallback={<div className="min-h-screen bg-background" />}><GenericLanding product={shownProduct} landingSlug={landingSlug || slug || ''} upsellOverride={null} onePlusOneEnabled={false} offerTimerMinutes={59} keratinConfig={landingConfig?.landing_config?.[keraveEntry.configKey]} keraveEntry={keraveEntry} /></Suspense>;
   }
   const drEntry = drFor(slug, product.id);
   if (drEntry) {
-    return <Suspense fallback={<div className="min-h-screen bg-background" />}><GenericLanding product={product} landingSlug={landingSlug || slug || ''} upsellOverride={null} onePlusOneEnabled={false} offerTimerMinutes={59} satoriConfig={drEntry.key === 'satori' ? landingConfig?.landing_config?.satori_knife : undefined} woodDiscConfig={drEntry.key === 'wood-disc' ? landingConfig?.landing_config?.wood_disc : undefined} drEntry={drEntry} /></Suspense>;
+    return <Suspense fallback={<div className="min-h-screen bg-background" />}><GenericLanding product={shownProduct} landingSlug={landingSlug || slug || ''} upsellOverride={null} onePlusOneEnabled={false} offerTimerMinutes={59} satoriConfig={drEntry.key === 'satori' ? landingConfig?.landing_config?.satori_knife : undefined} woodDiscConfig={drEntry.key === 'wood-disc' ? landingConfig?.landing_config?.wood_disc : undefined} drEntry={drEntry} /></Suspense>;
   }
   // Custom spy detector landing
   if (usesVacuumPresentation(product.sku)) {
-    return <Suspense fallback={<div className="min-h-screen bg-background" />}><GenericLanding product={product} landingSlug={landingSlug || slug || ''} upsellOverride={landingConfig?.landing_upsell_enabled ?? null} onePlusOneEnabled={false} offerTimerMinutes={59} cameraConfig={vacuumConfig(product.images.length ? product.images : [product.image])} cameraPresentation /></Suspense>;
+    return <Suspense fallback={<div className="min-h-screen bg-background" />}><GenericLanding product={shownProduct} landingSlug={landingSlug || slug || ''} upsellOverride={landingConfig?.landing_upsell_enabled ?? null} onePlusOneEnabled={false} offerTimerMinutes={59} cameraConfig={vacuumConfig(product.images.length ? product.images : [product.image])} cameraPresentation /></Suspense>;
   }
   if (usesCameraPresentation(slug, product.sku)) {
-    return <Suspense fallback={<div className="min-h-screen bg-background" />}><GenericLanding product={product} landingSlug={landingSlug || slug || ''} upsellOverride={landingConfig?.landing_upsell_enabled ?? null} onePlusOneEnabled={slug === 'mini-camera' ? false : landingConfig?.offer_1plus1_enabled ?? false} offerTimerMinutes={slug === 'mini-camera' ? 59 : landingConfig?.offer_timer_minutes ?? 59} cameraConfig={landingConfig?.landing_config?.mini_camera} cameraPresentation /></Suspense>;
+    return <Suspense fallback={<div className="min-h-screen bg-background" />}><GenericLanding product={shownProduct} landingSlug={landingSlug || slug || ''} upsellOverride={landingConfig?.landing_upsell_enabled ?? null} onePlusOneEnabled={slug === 'mini-camera' ? false : landingConfig?.offer_1plus1_enabled ?? false} offerTimerMinutes={slug === 'mini-camera' ? 59 : landingConfig?.offer_timer_minutes ?? 59} cameraConfig={landingConfig?.landing_config?.mini_camera} cameraPresentation /></Suspense>;
   }
   if (landingConfig && landingConfig.landing_variant === "custom-spy-detector") {
     const SpyDetectorLanding = lazy(() => import("@/components/landing/SpyDetectorLanding"));
     return (
       <Suspense fallback={<div className="min-h-screen bg-background" />}>
         <SpyDetectorLanding
-          product={product}
+          product={shownProduct}
           config={landingConfig.landing_config || {}}
           landingSlug={landingSlug || slug || ""}
           landingVariant={landingConfig.landing_variant}
@@ -186,7 +189,7 @@ const ProductLanding = () => {
   if (landingConfig && landingConfig.landing_variant === "custom-wrench") {
     return (
       <WrenchLanding
-        product={product}
+        product={shownProduct}
         config={landingConfig.landing_config || {}}
         landingSlug={landingSlug || slug || ""}
         landingVariant={landingConfig.landing_variant}
@@ -199,7 +202,7 @@ const ProductLanding = () => {
   if (landingConfig && landingConfig.landing_variant.startsWith("tailored")) {
     return (
       <TailoredLanding
-        product={product}
+        product={shownProduct}
         config={landingConfig.landing_config || {}}
         landingSlug={landingSlug || slug || ""}
         landingVariant={landingConfig.landing_variant}
@@ -212,7 +215,7 @@ const ProductLanding = () => {
   // Generic landing (existing behavior)
   return (
     <GenericLanding
-      product={product}
+      product={shownProduct}
       landingSlug={landingSlug || slug || ""}
       upsellOverride={landingConfig?.landing_upsell_enabled ?? null}
       onePlusOneEnabled={landingConfig?.offer_1plus1_enabled ?? false}
@@ -361,7 +364,7 @@ const GenericLanding = ({
   const sku002BumpConfig: BumpConfig = woodPresentation ? woodDiscBump(wCfg) : keratinPresentation ? keratinBump(kCfg) : satoriPresentation ? satoriBump(sCfg) : CAMERA_BUMP;
   const landingVariantTag = bundlePresentation ? 'new-year-bundle' : keraveEntry ? keraveEntry.variant : drEntry ? drEntry.variant : landingSlug === 'mini-camera' ? CAMERA_VARIANT : 'generic';
 
-  useEffect(() => { trackFunnel("landing_view", keraveEntry ? { landingVariant: keraveEntry.variant } : drEntry ? { landingVariant: drEntry.variant } : {}); }, []);
+  useEffect(() => { trackFunnel("landing_view", { ...(keraveEntry ? { landingVariant: keraveEntry.variant } : drEntry ? { landingVariant: drEntry.variant } : {}), ...(product.priceTestTag ? { price_test: product.priceTestTag } : {}) }); }, []);
   useEffect(() => {
     trackViewContent(product);
     trackLandingView({ productId: product.id, productName: product.title, landingType: landingVariantTag });

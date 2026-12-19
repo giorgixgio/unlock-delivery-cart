@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { Minus, Plus, Trash2, Pencil, Check, X } from "lucide-react";
 import { logSystemEvent } from "@/lib/systemEventService";
+import { tierBasePrice } from "@/lib/priceTests";
 import { getTieredLineTotal, getTieredUnitPrice, getDiscountedTotal } from "@/lib/landingDiscounts";
 import { normalizeOrderAmounts } from "@/lib/orderPricing";
 
@@ -46,7 +47,7 @@ const EditableItemRow = ({ item, orderId, actor, canEdit, onUpdated }: EditableI
         .maybeSingle();
       if (cancelled) return;
       if (data?.price != null) {
-        setBasePrice(Number(data.price));
+        setBasePrice(tierBasePrice(item.sku, Number(data.price), item.quantity, Number(item.line_total)));
       } else {
         // Fallback: reverse the tier currently applied to this line.
         const current = Number(item.line_total) || Number(item.unit_price) * item.quantity;

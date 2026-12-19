@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { Tag, Loader2 } from "lucide-react";
+import { tierBasePrice } from "@/lib/priceTests";
 import { getQtyDiscountPct, getDiscountedTotal, getLandingQtyOptions } from "@/lib/landingDiscounts";
 import { logSystemEvent } from "@/lib/systemEventService";
 import { normalizeOrderAmounts } from "@/lib/orderPricing";
@@ -68,7 +69,7 @@ const LandingQtyDiscountActions = ({ orderId, items, actor, disabled, onApplied,
         .limit(1)
         .maybeSingle();
       if (cancelled) return;
-      setResolvedBasePrice(!error && data?.price != null ? Number(data.price) : fallback);
+      setResolvedBasePrice(!error && data?.price != null ? tierBasePrice(item.sku, Number(data.price), item.quantity, Number(item.line_total)) : fallback);
     })().catch(() => {
       if (!cancelled) setResolvedBasePrice(fallback);
     });

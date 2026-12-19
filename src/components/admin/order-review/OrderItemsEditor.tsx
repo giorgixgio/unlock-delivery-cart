@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Loader2, RotateCcw, Plus, Minus, Trash2, Search, AlertTriangle } from "lucide-react";
 import LandingQtyDiscountActions from "@/components/admin/LandingQtyDiscountActions";
+import { tierBasePrice } from "@/lib/priceTests";
 import { getTieredLineTotal, getTieredUnitPrice } from "@/lib/landingDiscounts";
 import { markAction } from "@/lib/operatorSession";
 import { DEMO_PRODUCTS, DEMO_TOAST } from "@/lib/callQueueDemo";
@@ -81,7 +82,7 @@ export default function OrderItemsEditor({ order, actor, saving, onChanged, onCr
     }
     let basePrice = Number(item.unit_price);
     const { data: prod } = await supabase.from("products").select("price").eq("sku", item.sku).limit(1).maybeSingle();
-    if (prod?.price != null) basePrice = Number(prod.price);
+    if (prod?.price != null) basePrice = tierBasePrice(item.sku, Number(prod.price), item.quantity, Number(item.line_total));
     const newLineTotal = getTieredLineTotal(basePrice, nextQty, item.sku);
     const newUnitPrice = getTieredUnitPrice(basePrice, nextQty, item.sku);
     const { error } = await supabase

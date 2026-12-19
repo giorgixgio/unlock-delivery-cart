@@ -172,6 +172,7 @@ export async function createOrder(input: OrderInput) {
           ...(input.landingSlug ? [`landing:${input.landingSlug}`] : []),
           ...(addressInherited ? ["address:inherited"] : []),
           ...(input.testOrder ? ["test_sku", "scratch_tester"] : []),
+          ...Array.from(new Set(input.items.map((i) => i.product?.priceTestTag).filter(Boolean))),
         ],
       } as any)
       .select("id, public_order_number")

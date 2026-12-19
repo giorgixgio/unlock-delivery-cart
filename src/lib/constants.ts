@@ -45,6 +45,8 @@ export interface Product {
   handle: string;
   warehouse: string;
   binLocation?: string;
+  /** Set by an active landing price test; saved as an order tag. */
+  priceTestTag?: string;
 }
 
 export interface CartItem {
