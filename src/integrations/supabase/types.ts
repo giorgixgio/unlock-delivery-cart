@@ -4832,6 +4832,16 @@ export type Database = {
           order_number: string
         }[]
       }
+      storefront_find_repeat_order: {
+        Args: { p_cookie_hash?: string; p_phone: string; p_skus: string[] }
+        Returns: {
+          created_at: string
+          order_id: string
+          order_number: string
+          stage: string
+          tracking_token: string
+        }[]
+      }
       storefront_get_last_address_by_phone: {
         Args: { p_phone: string }
         Returns: {

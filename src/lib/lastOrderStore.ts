@@ -74,3 +74,22 @@ export function consumeIntentionalRepeat(sku: string): boolean {
     return v === "1";
   } catch { return false; }
 }
+
+/** What the server said about an existing order when it stopped a repeat submit.
+ *  Kept per order number so every landing's RepeatOrderBlock shows the same copy. */
+export type RepeatStage = "active" | "delivered";
+export interface RepeatInfo { stage: RepeatStage; trackingToken: string | null; savedAt: number }
+const infoKey = (orderNumber: string) => `repeatInfo:${orderNumber}`;
+export function rememberRepeatInfo(orderNumber: string, stage: RepeatStage, trackingToken: string | null) {
+  if (!orderNumber) return;
+  try { localStorage.setItem(infoKey(orderNumber), JSON.stringify({ stage, trackingToken, savedAt: Date.now() })); } catch {}
+}
+export function readRepeatInfo(orderNumber: string): RepeatInfo | null {
+  try {
+    const raw = localStorage.getItem(infoKey(orderNumber));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as RepeatInfo;
+    if (!parsed?.savedAt || Date.now() - parsed.savedAt > TTL_MS) { localStorage.removeItem(infoKey(orderNumber)); return null; }
+    return { stage: parsed.stage === "delivered" ? "delivered" : "active", trackingToken: parsed.trackingToken || null, savedAt: parsed.savedAt };
+  } catch { return null; }
+}

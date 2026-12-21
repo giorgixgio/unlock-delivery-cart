@@ -2,6 +2,8 @@ import { trackFunnel } from "@/lib/funnelTracker";
 import { supabase } from "@/integrations/supabase/client";
 import { CartItem, Product } from "@/lib/constants";
 import { getCookieIdHash, getUserAgent } from "@/lib/identitySignals";
+import { rememberRepeatInfo, type RepeatStage } from "@/lib/lastOrderStore";
+import { repeatCheckSkus } from "@/lib/repeatOrderRules";
 import { logSystemEvent, logSystemEventFailed } from "@/lib/systemEventService";
 import { recordStockoutAttempt, type RecordStockoutInput } from "@/lib/stockoutService";
 import { sendConfirmationSms } from "@/lib/smsService";
@@ -42,6 +44,8 @@ type SubmitOrderResult =
       orderId: string;
       orderNumber: string;
       createdAt: string;
+      /** "delivered" = already handed over, ask before repeating; "active" = still in progress. */
+      stage: RepeatStage;
     }
   | { kind: "stockout"; attemptId: string | null; recorded: boolean; originalError: unknown; recordError?: unknown };
 
@@ -298,21 +302,26 @@ export async function submitCustomerOrder(input: SubmitOrderInput): Promise<Subm
   try {
     // ── SERVER-SIDE DUPLICATE GUARD (fallback for cleared localStorage / new device) ──
     if (!input.intentionalRepeat) {
-      const firstItem = input.order.items[0];
-      const primarySku = firstItem?.product?.sku || firstItem?.product?.id || "";
-      if (input.order.customerPhone && primarySku) {
+      const skus = repeatCheckSkus(input.order.items.map((i) => ({
+        sku: i.product?.sku || i.product?.id || "",
+        isGift: !!i.isGift,
+      })));
+      if (input.order.customerPhone && skus.length > 0) {
         try {
           const { data: dupRows } = await (supabase as any).rpc(
-            "storefront_check_duplicate_order",
-            { p_phone: input.order.customerPhone, p_sku: primarySku, p_hours: 3 },
+            "storefront_find_repeat_order",
+            { p_phone: input.order.customerPhone, p_skus: skus, p_cookie_hash: getCookieIdHash() },
           );
           const dup = Array.isArray(dupRows) ? dupRows[0] : null;
           if (dup?.order_id) {
+            const stage: RepeatStage = dup.stage === "delivered" ? "delivered" : "active";
+            rememberRepeatInfo(String(dup.order_number), stage, dup.tracking_token || null);
             return {
               kind: "duplicate",
               orderId: dup.order_id,
               orderNumber: dup.order_number,
               createdAt: dup.created_at,
+              stage,
             };
           }
         } catch (e) {

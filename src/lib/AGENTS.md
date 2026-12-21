@@ -25,3 +25,5 @@
 - SKU-specific fixed packs use shared landingDiscounts for storefront, checkout and operator edits; persist final unit counts and paid line totals so reporting reads agreed money, not catalog multiplication.
 
 - Landing price split tests live in `src/lib/priceTests.ts`: `withPriceTest` reprices the product once in ProductLanding (never the bundle), the arm is sticky per visitor, orders get a `price_test:<sku>_<price>` tag, and staff re-pricing resolves the base through `tierBasePrice`, so quantity edits keep the price the customer saw.
+
+- Repeat-order protection is decided by the DB function `storefront_find_repeat_order` (mirrored in pure `src/lib/repeatOrderRules.ts`) inside `submitCustomerOrder`, before any insert or Meta event; it returns the tracking token only to the device whose `cookie_id_hash` placed the order, because a phone number alone must never open someone's status page.

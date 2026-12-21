@@ -95,6 +95,7 @@ const CODFormModal = ({
   const [error, setError] = useState("");
   const [touched, setTouched] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const submitLock = useRef(false);
   const [success, setSuccess] = useState(false);
   const [stockoutAttemptId, setStockoutAttemptId] = useState<string | null>(null);
   const [showStockout, setShowStockout] = useState(false);
@@ -163,6 +164,7 @@ const CODFormModal = ({
   }, [open, oneTap]);
 
   const handleSubmit = async (override?: string) => {
+    if (submitLock.current) return; // a second tap must never send a second order
     setTouched(true);
     if (submitDisabled) { setError(disabledMessage); return; }
     if (collectNameAndCity && !detailsValid) {
@@ -176,6 +178,7 @@ const CODFormModal = ({
     }
     noteTesterPhone(submitPhone);
 
+    submitLock.current = true;
     setSubmitting(true);
     setError("");
     try {
@@ -275,6 +278,7 @@ const CODFormModal = ({
       console.error("Phone order failed:", err);
       setError("შეკვეთა ვერ შეიქმნა. სცადეთ თავიდან.");
     } finally {
+      submitLock.current = false;
       setSubmitting(false);
     }
   };

@@ -1,5 +1,5 @@
 import { trackFunnel } from "@/lib/funnelTracker";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -41,6 +41,7 @@ const BundlePhoneSheet = ({
   const [error, setError] = useState("");
   const [touched, setTouched] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const submitLock = useRef(false);
   const [success, setSuccess] = useState(false);
 
   const cleanedPhone = cleanPhoneInput(phone);
@@ -63,9 +64,10 @@ const BundlePhoneSheet = ({
 
   const handleSubmit = async () => {
     setTouched(true);
-    if (!isValid || products.length === 0) return;
+    if (!isValid || products.length === 0 || submitLock.current) return;
     const submitPhone = cleanedPhone;
 
+    submitLock.current = true;
     setSubmitting(true);
     setError("");
     try {
@@ -126,6 +128,7 @@ const BundlePhoneSheet = ({
       console.error("Bundle order failed:", err);
       setError("შეკვეთა ვერ შეიქმნა. სცადეთ თავიდან.");
     } finally {
+      submitLock.current = false;
       setSubmitting(false);
     }
   };
