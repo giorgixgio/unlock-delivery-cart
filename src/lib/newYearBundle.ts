@@ -31,7 +31,7 @@ export function newYearBundleCatalogTotal(products: Product[]): number {
   return resolveNewYearBundleProducts(products)?.reduce((sum, product) => sum + Number(product.price || 0), 0) ?? 0;
 }
 
-/** One paid Dana line plus two real zero-price gift lines for warehouse/accounting. */
+/** One paid Dana line plus one real zero-price Stikeri gift line for warehouse/accounting. */
 export function buildNewYearBundleOrderItems(products: Product[]): CartItem[] {
   const resolved = resolveNewYearBundleProducts(products);
   if (!resolved) throw new Error("New Year bundle catalog is incomplete");

@@ -3,7 +3,6 @@ import { getNewYearBundleProductImageSources } from "@/lib/newYearBundleProductI
 
 const originals = [
   ["dana", "https://cdn.example/storage/v1/object/public/product-images/dana/1796068380839_lhg950.png"],
-  ["wood-disc", "https://cdn.example/storage/v1/object/public/product-images/G888-T4656-0012_4/1789494824965_xnst2j.png"],
   ["stikeri", "https://cdn.example/storage/v1/object/public/product-images/stikeri/1794867845354_6rr1r7.png"],
 ] as const;
 

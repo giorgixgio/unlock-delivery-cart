@@ -315,12 +315,12 @@ const CODFormModal = ({
             </FormTitle>
             <p className="text-sm text-muted-foreground mb-5">{collectNameAndCity ? "სახელი, ტელეფონი და ქალაქი" : "მხოლოდ ტელეფონის ნომერი"}</p>
 
-            {compact && <p className="mb-3 text-base font-bold text-foreground">{landingSlug === NEW_YEAR_BUNDLE_SLUG ? "საახალწლო ნაკრები — 3 ნივთი" : orderDisplay?.title || product.title} — {totalAfter} ₾</p>}
+            {compact && <p className="mb-3 text-base font-bold text-foreground">{landingSlug === NEW_YEAR_BUNDLE_SLUG ? "საახალწლო ნაკრები — 2 ნივთი" : orderDisplay?.title || product.title} — {totalAfter} ₾</p>}
             <div className={compact ? "hidden" : undefined}>
             {/* Order summary */}
             {landingSlug === NEW_YEAR_BUNDLE_SLUG ? (
               <div className="rounded-xl border border-primary/20 bg-accent/40 p-3 mb-5">
-                <p className="text-base font-extrabold text-foreground">საახალწლო ნაკრები — 3 ნივთი</p>
+                <p className="text-base font-extrabold text-foreground">საახალწლო ნაკრები — 2 ნივთი</p>
                 <div className="my-3 space-y-2">
                   {[product, ...giftProducts].map((item) => (
                     <div key={item.id} className="flex items-center gap-3">
@@ -330,7 +330,7 @@ const CODFormModal = ({
                   ))}
                 </div>
                 <div className="flex items-center justify-between gap-3 border-t border-primary/20 pt-3">
-                  <p className="text-base font-bold text-foreground">ნაკრების ფასი — სამივე ნივთი</p>
+                  <p className="text-base font-bold text-foreground">ნაკრების ფასი — ორივე ნივთი</p>
                   <p className="shrink-0 text-xl font-extrabold text-primary">{totalAfter} ₾</p>
                 </div>
               </div>

@@ -23,11 +23,6 @@ import ProductPhotoReviewStrip from "./ProductPhotoReviewStrip";
 import { NewYearLogoAccent } from "./NewYearOffer";
 
 const CARD_CONTENT = {
-  "G888-T4656-0012_4": {
-    name: "ხის დამუშავების დისკი",
-    bullets: ["ძველ ხეს, მაგიდას, ღობეს ახალივით აქცევს", "ეწვის ნებისმიერ კუთხსახეხზე (ბოლგარკაზე)", "ხეხვა, გაპრიალება, ფორმის მიცემა"],
-    forWhom: "ვისთვის: მამას / ხელოსანს",
-  },
   dana: {
     name: "SATORI დანა-საფრცქვნელი",
     bullets: ["ბოსტნეული, ხილი, ხორცი — წამებში", "უჟანგავი ფოლადი, ხის სახელური", "ბოთლის გასახსნელიც აქვს"],
@@ -59,10 +54,9 @@ export default function NewYearBundleLanding({
 }) {
   const { logoUrl: siteLogo, siteName } = useSiteBranding();
   const bySku = useMemo(() => new Map(products.map((product) => [product.sku, product])), [products]);
-  const disc = bySku.get("G888-T4656-0012_4")!;
   const dana = bySku.get("dana")!;
   const sticker = bySku.get("stikeri")!;
-  const orderedCards = [disc, dana, sticker];
+  const orderedCards = [dana, sticker];
   const catalogTotal = newYearBundleCatalogTotal(products);
   const { ref: reviewsRef, near: reviewsNear } = useNearViewport<HTMLDivElement>("600px");
   const gallery = useMemo(() => [heroImage?.trim(), ...products.map((product) => product.image)].filter((image): image is string => !!image), [heroImage, products]);
@@ -84,12 +78,12 @@ export default function NewYearBundleLanding({
     </header>
 
     <main className="container mx-auto max-w-lg space-y-7 px-4 pt-7">
-      <ProductImageSlider images={gallery} alt="საახალწლო სამი ნივთის ნაკრები" primaryImage={heroSources ?? undefined} imageSources={gallerySources} />
+      <ProductImageSlider images={gallery} alt="საახალწლო ორი ნივთის ნაკრები" primaryImage={heroSources ?? undefined} imageSources={gallerySources} />
 
       <section aria-labelledby="new-year-bundle-title" className="space-y-4">
         <div>
           <p className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-sm font-extrabold text-primary"><Gift className="h-4 w-4" /> საახალწლო შეთავაზება</p>
-          <h1 id="new-year-bundle-title" className="text-2xl font-extrabold leading-tight text-foreground">საახალწლო ნაკრები — 3 ნივთი, 1 ფასი</h1>
+          <h1 id="new-year-bundle-title" className="text-2xl font-extrabold leading-tight text-foreground">საახალწლო ნაკრები — 2 ნივთი, 1 ფასი</h1>
           <div className="mt-3 flex items-baseline gap-3">
             <strong className="text-4xl font-black text-primary">{NEW_YEAR_BUNDLE_PRICE}₾</strong>
             <span className="text-xl text-muted-foreground line-through">{catalogTotal}₾</span>

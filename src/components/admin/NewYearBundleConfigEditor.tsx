@@ -48,8 +48,8 @@ export default function NewYearBundleConfigEditor({ value, onChange }: { value: 
 
   return <div className="space-y-3 rounded-lg border border-border bg-muted/20 p-3">
     <div>
-      <h3 className="font-bold">New Year 3-product bundle</h3>
-      <p className="text-xs text-muted-foreground">The first gallery image. Until set, the page uses the three product photos.</p>
+      <h3 className="font-bold">New Year 2-product bundle</h3>
+      <p className="text-xs text-muted-foreground">The first gallery image. Until set, the page uses the two product photos.</p>
     </div>
     {value && <img src={value} alt="Bundle hero preview" className="h-40 w-full rounded-xl object-cover" />}
     <div>

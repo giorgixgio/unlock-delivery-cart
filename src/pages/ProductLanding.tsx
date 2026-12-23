@@ -463,8 +463,8 @@ const GenericLanding = ({
     giftProducts={bundleGiftProducts}
     scratchGift={scratchEligible && scratchActive}
     oneTapPhone={oneTapPhone}
-    orderDisplay={bundlePresentation ? { title: "საახალწლო ნაკრები — 3 ნივთი", image: bundlePresentation.heroImage || product.image } : undefined}
-    summaryQuantityLabel={bundlePresentation ? "3 ნივთი ერთ ნაკრებში" : undefined}
+    orderDisplay={bundlePresentation ? { title: "საახალწლო ნაკრები — 2 ნივთი", image: bundlePresentation.heroImage || product.image } : undefined}
+    summaryQuantityLabel={bundlePresentation ? "2 ნივთი ერთ ნაკრებში" : undefined}
   />;
 
   return (
