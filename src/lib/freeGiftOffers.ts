@@ -23,6 +23,26 @@ export interface FreeGiftOffer {
 }
 
 export const FREE_GIFT_OFFERS: Record<string, FreeGiftOffer> = {
+  dana: {
+    giftSku: "stikeri",
+    valueGel: 24,
+    label: "საჩუქარი",
+    headline: "24₾-იანი სტიკერი — შენთვის უფასოდ!",
+    bullets: [
+      "მობილური სიგნალის გამაძლიერებელი სტიკერი — DANA-ს შეკვეთასთან ერთად",
+      "იმავე ამანათში — დამატებითი გადასახადის გარეშე",
+    ],
+  },
+  stikeri: {
+    giftSku: "dana",
+    valueGel: 29,
+    label: "საჩუქარი",
+    headline: "29₾-იანი DANA — შენთვის უფასოდ!",
+    bullets: [
+      "მრავალფუნქციური სამზარეულოს ხელსაწყო — სტიკერის შეკვეთასთან ერთად",
+      "იმავე ამანათში — დამატებითი გადასახადის გარეშე",
+    ],
+  },
   "002": {
     giftSku: "stikeri",
     valueGel: 24,

@@ -2,10 +2,15 @@ import { describe, expect, it } from "vitest";
 import { buildFreeGiftItems, getFreeGiftOffer, isGiftPairSkuSet } from "@/lib/freeGiftOffers";
 import type { Product } from '@/lib/constants';
 
-describe('dana gift offer removed', () => {
-  it('has no free gift for dana or its test SKU', () => {
-    expect(getFreeGiftOffer('dana')).toBeNull();
+describe('Dana and Stikeri cross gifts', () => {
+  it('gives one free Stikeri with Dana while leaving the test SKU unchanged', () => {
+    expect(getFreeGiftOffer('dana')?.giftSku).toBe('stikeri');
+    expect(getFreeGiftOffer('dana')?.valueGel).toBe(24);
     expect(getFreeGiftOffer('testdana')).toBeNull();
+  });
+  it('gives one free Dana with Stikeri', () => {
+    expect(getFreeGiftOffer('stikeri')?.giftSku).toBe('dana');
+    expect(getFreeGiftOffer('stikeri')?.valueGel).toBe(29);
   });
   it('adds one real zero-price gift without scratch or phone state', () => {
     const gift = { id: '10068765442343', sku: 'G888-T4656-0012', price: 24, binLocation: '0012_1' } as Product;
@@ -13,11 +18,24 @@ describe('dana gift offer removed', () => {
     expect(gift.price).toBe(24);
     expect(buildFreeGiftItems(null)).toEqual([]);
   });
-  it('does not classify dana and the bottle cutter as a gift pair', () => {
-    expect(isGiftPairSkuSet(['dana', 'G888-T4656-0012'])).toBe(false);
+  it('keeps each paid product and its cross gift together in the single picking lane', () => {
+    expect(isGiftPairSkuSet(['dana', 'stikeri'])).toBe(true);
+    expect(isGiftPairSkuSet(['stikeri', 'dana'])).toBe(true);
+    expect(isGiftPairSkuSet(['dana', 'stikeri', '0011'])).toBe(false);
   });
-  it('prints only purchased dana units without a free bottle cutter', () => {
+  it('does not restore the old Dana bottle-cutter gift', () => {
+    expect(isGiftPairSkuSet(['dana', 'G888-T4656-0012'])).toBe(false);
     expect(skuWithQtyText([{ sku: 'dana', quantity: 2 }], { dana: 'DANA', 'G888-T4656-0012': '0012_1' })).toBe('DANA - 2');
+  });
+  it('prints both cross gifts as their own warehouse label items', () => {
+    expect(skuWithQtyText([
+      { sku: 'dana', quantity: 1 },
+      { sku: 'stikeri', quantity: 1, is_gift: true },
+    ], { dana: 'DANA' })).toBe('DANA - 1, stikeri - 1 ცალი');
+    expect(skuWithQtyText([
+      { sku: 'stikeri', quantity: 3 },
+      { sku: 'dana', quantity: 1, is_gift: true },
+    ], { dana: 'DANA' })).toBe('stikeri - 3 ცალი, DANA - 1 (+1 საჩუქარი)');
   });
 });
 
