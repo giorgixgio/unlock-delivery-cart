@@ -532,6 +532,11 @@ const GenericLanding = ({
 
         </div>
 
+        {/* Cross-gifts are visible immediately after price, and repeated below. */}
+        {(product.sku === "dana" || product.sku === "stikeri") && giftOffer && giftProduct && (
+          <FreeGiftCard offer={giftOffer} giftProduct={giftProduct} />
+        )}
+
         {/* Quantity selector (hidden while the 1+1 offer fixes qty at 2) */}
         {!onePlusOneEnabled && (
            <LandingQuantitySelector
