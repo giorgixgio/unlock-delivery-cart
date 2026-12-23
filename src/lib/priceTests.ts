@@ -15,7 +15,7 @@ export interface PriceTest {
 }
 
 export const PRICE_TESTS: Record<string, PriceTest> = {
-  dana: { testPrice: 19, share: 0.5, active: true },
+  dana: { testPrice: 19, share: 0.5, active: false },
 };
 
 export type PriceArm = "test" | "control";
